@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "name": "vite-react-spa-shapes",
+  "description": "File checks over a Vite SPA build (vite build) - the dist shape that carries no server and no prerender, so every page it claims to serve is index.html. The asset-resolution trap: index.html names hashed /assets/*.js and *.css files, and a build that emitted different hashes (or a deploy that dropped them) leaves the entry pointing at files that are not in dist, so the app never boots. The dev-token trap: a build that shipped un-baked placeholders (localhost URLs, a /src/main.tsx entry, a raw import.meta.env reference) instead of the production output. The route-canonical trap: an SPA serves one HTML file for N routes, so a per-route canonical cannot be checked from the file tree - the pack checks what the single index can honestly claim and dockets the rest BOUNDED rather than inventing per-route verdicts. The sourcemap trap: *.map files shipped to production expose source. Zero network, zero HTML execution - attribute reads only.",
+  "version": "0.1.0",
+  "entry": "index.mjs",
+  "env": {
+    "fs": {
+      "targets": ["dist/**/*.html", "dist/**/*.js", "dist/**/*.css"]
+    }
+  }
+}

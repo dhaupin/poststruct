@@ -115,6 +115,11 @@
       "pack": "wp-static",
       "id": "wp-static-baked-site-absent",
       "verdict": "BOUNDED"
+    },
+    {
+      "pack": "vite-react-spa-shapes",
+      "id": "vite/baked-site-absent",
+      "verdict": "BOUNDED"
     }
   ]
 }

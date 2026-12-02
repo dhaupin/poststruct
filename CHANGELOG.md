@@ -6,6 +6,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added: `vite-react-spa-shapes`, the SPA dist pack (poststruct#97)
+
+A `vite build` dist inverts the usual audit question. Every other shape pack
+judges pages that exist; an SPA serves one index.html for N URLs and boots by
+fetching hashed assets that index.html names. So the faults live in the
+reference between the shell and the files beside it, which is why the prerender
+packs cannot see them.
+
+Five checks, each a real failure mode rather than a style opinion:
+
+- `vite/asset-unresolved` - the shell names `/assets/index-a1b2c3.js` and the
+  tree does not carry it. This is the silent one: the HTML is valid, the server
+  returns 200, and the visitor gets a white screen. Hash drift is the usual
+  cause, a deploy that uploaded the new shell beside the old assets.
+- `vite/dev-token` - a development literal survived the build: a localhost
+  origin, a `/src/*.tsx` entry, a Vite dev-server client path, or an
+  unsubstituted `import.meta.env` reference. The artifact is not what the build
+  produced.
+- `vite/mount-ambiguous` - a shell needs exactly one mount and exactly one
+  module entry. Two roots fight over the DOM; two entries execute the bundle
+  twice. Both appear when a template is concatenated instead of replaced.
+- `vite/canonical-route-absent` - an SPA cannot honestly claim per-route
+  canonicals from one file, so the pack dockets BOUNDED unless the repo
+  publishes a route list. With one, every route must be a unique absolute path
+  and the shell canonical must name a declared route.
+- `vite/sourcemap-shipped` - a `*.map` in the shipped tree exposes the source.
+
+Twenty-two test legs, the family shape: the good dist audits clean, every bad
+dist hits exactly its own id with no cross-check bleed, and each honest absence
+(no tree, empty dist, no shell) dockets BOUNDED rather than passing. Mutation-
+checked both directions: silencing the asset comparison and silencing the
+two-mount rule each fail the suite by name.
+
+Unarmed, the pack contributes one BOUNDED row to `packs/eye-ledger.json`, so
+the ledger stays honest until a consumer arms `VITE_SITE`.
+
 ### Fixed: the npm parity gate had no teeth (it passed with the link deleted)
 
 The gate claimed to prove every surface advertises the package on npm, but it
