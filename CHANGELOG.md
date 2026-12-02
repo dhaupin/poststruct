@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **The `eyestruct` devDependency moves to 1.4.0.** The eye packs and the shape runs now exercise the current cut (the session-canon release). 1.4.0 is additive, so the existing canon and the refusal surface are unchanged, and the lockfile resolves the exact pin.
 
+- **Agent time is a house rule.** `AGENTS.md` carries the maintainer policy near the top: stop when done, stop when stuck, spend budget on understanding, leave the trail. It is prose policy, not a battery check (railyard#125).
+
 ## [1.3.1] - 2026-12-02
 
 This cut folds the 1.3.0 arc: that version was never tagged or published, so its determinism fix ships in this tarball. The npm line moves 1.2.0 to 1.3.1.
@@ -179,7 +181,6 @@ The landing site moves onto the matrix prestruct 1.5.0 published: `react`/`react
 - **The web lane declares a Node floor** (`web/package.json` `engines.node >=20.19`, vite 8's floor). The repo's own battery still runs on Node 18/20; only the site build needs the newer floor.
 
 No version bump; the repo's own landing site, not the shipped surface.
-
 
 ## [1.2.0] - 2026-11-12
 
