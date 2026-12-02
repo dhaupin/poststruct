@@ -6,7 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Fixed: valid markup no longer fails (1.3.1)
+## [1.3.1] - 2026-12-02
+
+This cut folds the 1.3.0 arc: that version was never tagged or published, so its determinism fix ships in this tarball. The npm line moves 1.2.0 to 1.3.1.
+
+### Fixed: valid markup no longer fails
 
 Every module read HTML attributes with its own regex, and each regex assumed one
 spelling: double quotes, lowercase attribute names, `rel` written before `href`.
@@ -54,7 +58,7 @@ negative legs - `data-alt` still is not `alt`, a whitespace-only alt is still a
 slip, an unterminated block is still malformed - so tolerance can never be
 satisfied by going blind.
 
-### Fixed: the audit is now a pure function of tree content (1.3.0)
+### Fixed: the audit is now a pure function of tree content
 
 `walkHtml` and `walkText` inherited `readdirSync` order, which is not sorted.
 ext4 returns hash order, so page order - and therefore finding order - depended
