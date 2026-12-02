@@ -6,6 +6,161 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-02
+
+This cut folds the 1.3.0 arc: that version was never tagged or published, so its determinism fix ships in this tarball. The npm line moves 1.2.0 to 1.3.1.
+
+### Fixed: valid markup no longer fails
+
+Every module read HTML attributes with its own regex, and each regex assumed one
+spelling: double quotes, lowercase attribute names, `rel` written before `href`.
+A page that wrote `rel='canonical'`, or `<META NAME="description">`, was reported
+as MISSING the thing it plainly had. These were false FAILs on legal input,
+which is the worst failure mode a linter has - it does not just miss a bug, it
+teaches the reader to skim past the FAIL column.
+
+There is now one attribute reader in `src/core.mjs` (`attrs`, `attr`, `hasAttr`,
+`relTokens`, `findTags`) and every module reads through it. Handled everywhere:
+
+| Spelling | Was | Now |
+| --- | --- | --- |
+| `rel='canonical'` (single quotes) | `head/canonical-missing` FAIL | read |
+| `<LINK REL=...>` (uppercase) | `head/canonical-missing` FAIL | read |
+| `<link href=... rel=canonical>` (order) | `head/canonical-missing` FAIL | read |
+| `href=https://e.com/` (unquoted) | not matched | read, trailing slash intact |
+| `rel="canonical alternate"` (token list) | not matched | read |
+| `<meta name='description'>` | `head/description-missing` FAIL | read |
+
+Two false negatives fell out of the same seam and are fixed too: `data-alt` was
+accepted as `alt` (any attribute merely *containing* the name counted), and an
+unquoted `href` was never extracted at all.
+
+**Empty frontmatter blocks are valid.** `---` immediately followed by `---` is
+what Jekyll, Eleventy, and Hugo emit for a file with no keys. `splitFrontmatter`
+required a newline between the delimiters, so the block read as "no frontmatter"
+and the delimiters were then graded as prose - two false FAILs
+(`language/frontmatter-unparsed` and `frontmatter/block-missing`) on a legal
+file. An unterminated block still reports as malformed.
+
+**A wrong-shaped config refuses by name instead of crashing.** `scope.is404`
+must be a function, `scope.skip` an array of globs, `language.bannedTerms` an
+array, `checks` an object, and `language.textDirs` directories that exist. Each
+was a raw `TypeError` or `ENOTDIR` carrying an absolute temp path, which reads
+as a tool bug rather than a config mistake. `checks: "off"` was iterated
+character by character and reported `checks['0'] is 'o'`.
+
+**Also fixed:** the feeds walk is sorted (the same determinism law as every
+other walk, missed in one file), and `auditSite`'s unused `expectedLocs`
+parameter is gone.
+
+New battery leg `test/valid-markup-run.mjs` pins the spelling matrix and the
+negative legs - `data-alt` still is not `alt`, a whitespace-only alt is still a
+slip, an unterminated block is still malformed - so tolerance can never be
+satisfied by going blind.
+
+### Fixed: the audit is now a pure function of tree content
+
+`walkHtml` and `walkText` inherited `readdirSync` order, which is not sorted.
+ext4 returns hash order, so page order - and therefore finding order - depended
+on the filesystem the build landed on. That much was cosmetic. Checking it
+found a worse bug in the same seam.
+
+**`i18n` could return a different verdict for the same tree.** It inferred the
+tree's canonical host from the *first* canonical link in walk order, then judged
+every page's hreflang edges against it. So on a tree where two pages disagree
+about their host - a real misconfiguration - one walk order reported the broken
+hreflang and the other silently discarded it:
+
+```
+aaa first -> []
+zzz first -> ["zzz.html:i18n/hreflang-orphan"]
+```
+
+Each page is now judged against its **own** canonical host, falling back to a
+tree host derived from the lexicographically first canonical host (content, not
+walk order) only when a page declares none. Both orders now report the orphan.
+
+Both walks sort explicitly. The sort is plain lexicographic rather than
+`localeCompare`, which varies with the host's ICU data and would trade one
+machine-dependence for another.
+
+`loadPage` now forward-slashes `page`. `relative()` yields backslashes on
+Windows, and every other module already normalized, so `head/*` and `a11y/*`
+findings spelled a nested page differently from `i18n`, `links`, `feeds`, and
+`external` on the same run. No-op on POSIX.
+
+**This is a minor, not a patch**, because finding order moves in every
+consumer's output. Counts, membership, and exit codes are unchanged; the
+sequence is not.
+
+`test/determinism-run.mjs` pins all of it. Two of its legs inject a reversed
+`readdir` rather than relying on creation order, because every filesystem
+reachable from CI happens to sort - a creation-order test alone would assert
+the law without exercising it, and did: removing the sort left the suite green
+until the injection legs were added. Both fixes are mutation-proven; the
+`loadPage` leg is not, and says so in the file, because on Linux it is a no-op.
+
+
+### Added: `vite-react-spa-shapes`, the SPA dist pack (poststruct#97)
+
+A `vite build` dist inverts the usual audit question. Every other shape pack
+judges pages that exist; an SPA serves one index.html for N URLs and boots by
+fetching hashed assets that index.html names. So the faults live in the
+reference between the shell and the files beside it, which is why the prerender
+packs cannot see them.
+
+Five checks, each a real failure mode rather than a style opinion:
+
+- `vite/asset-unresolved` - the shell names `/assets/index-a1b2c3.js` and the
+  tree does not carry it. This is the silent one: the HTML is valid, the server
+  returns 200, and the visitor gets a white screen. Hash drift is the usual
+  cause, a deploy that uploaded the new shell beside the old assets.
+- `vite/dev-token` - a development literal survived the build: a localhost
+  origin, a `/src/*.tsx` entry, a Vite dev-server client path, or an
+  unsubstituted `import.meta.env` reference. The artifact is not what the build
+  produced.
+- `vite/mount-ambiguous` - a shell needs exactly one mount and exactly one
+  module entry. Two roots fight over the DOM; two entries execute the bundle
+  twice. Both appear when a template is concatenated instead of replaced.
+- `vite/canonical-route-absent` - an SPA cannot honestly claim per-route
+  canonicals from one file, so the pack dockets BOUNDED unless the repo
+  publishes a route list. With one, every route must be a unique absolute path
+  and the shell canonical must name a declared route.
+- `vite/sourcemap-shipped` - a `*.map` in the shipped tree exposes the source.
+
+Twenty-two test legs, the family shape: the good dist audits clean, every bad
+dist hits exactly its own id with no cross-check bleed, and each honest absence
+(no tree, empty dist, no shell) dockets BOUNDED rather than passing. Mutation-
+checked both directions: silencing the asset comparison and silencing the
+two-mount rule each fail the suite by name.
+
+Unarmed, the pack contributes one BOUNDED row to `packs/eye-ledger.json`, so
+the ledger stays honest until a consumer arms `VITE_SITE`.
+
+### Fixed: the npm parity gate had no teeth (it passed with the link deleted)
+
+The gate claimed to prove every surface advertises the package on npm, but it
+asked only whether *any* of several surfaces carried a link
+(`hits.length > 0`). A footer rewrite or a rebrand sweep that drops the link
+from the docs layout left the test green, because a nav file still had one.
+Measured, not assumed: deleting the npm link from `docs/_layouts/default.html`
+and rerunning the old gate gave 3 pass, 0 fail.
+
+The gate is now one predicate over an explicit `REQUIRED` list, so each named
+surface is checked on its own, and it resolves all three lawful link shapes to
+their real source of truth: the literal URL, `{ site.npm_url }` against
+`docs/_config.yml`, and `{ site.title }` against the docs title. A templated
+link is only accepted while the value it interpolates names the package.
+Two mutation tests prove it bites: a stripped surface is refused, and a link
+naming another package is refused.
+
+Measured after the change: clean tree 6 pass / 0 fail, and the same deleted-link
+fixture now gives 2 fail. poststruct has no docs/_data/nav.yml, so its required set is the footer and the web nav.
+
+### 2026-11-14 - the npm package link joins every surface (parity pass)
+
+The docs nav already linked npm; the docs footer and the landing nav did not. Both now carry it (the landing nav's "npm link rides after 0.9.0 publishes" placeholder is retired - the package is published). A new `test/npm-parity.test.cjs` proves the docs and landing surfaces link the published `package.json` name, so a rename or a dropped surface reds instead of shipping a package nobody can find. No version bump.
+
 ### 2026-11-13 - the release posts were invisible to the SEO pipeline (permalink shape)
 
 Every `docs/discussions/announcing-vX.Y.Z.md` carried a dotted, slashless permalink (`permalink: /discussions/announcing-v1.0.0`). Jekyll reads the `.0` as a file extension, so it emitted the page EXTENSIONLESS on disk; freestruct's page scanner matches only `.html`/`.htm`, so the post was invisible to the entire post-build layer - no sitemap `<loc>`, no og/canonical/JSON-LD - even though it served 200. None of the four posts was in the live sitemap. The trailing-slash form (`permalink: /discussions/announcing-v1.0.0/`) emits `<slug>/index.html` and is seen. All four posts now carry the slash, and the index's stale "staged for the tag" markers on 1.1.0 and 1.2.0 (both on npm) are corrected to their publish dates. A new self-test (`test/post-permalinks-run.mjs`, wired into `npm test`) proves both: every post permalink ends with the slash, and the index lists exactly the post files. Ported from eyestruct (the same bug, fixed there first).

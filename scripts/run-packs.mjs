@@ -194,6 +194,12 @@ const gatsbySiteRoot = resolveSiteRoot('GATSBY_SITE', 'gatsby/public')
 const hugoSiteRoot = resolveSiteRoot('HUGO_SITE', 'hugo/public', 'hugo/_site')
 const eleventySiteRoot = resolveSiteRoot('ELEVENTY_SITE', 'eleventy/_site')
 
+// The Vite SPA leg (poststruct#97). A `vite build` dist has no route tree and
+// no prerender, so it is a shape the prerender packs cannot judge. Defaults to
+// a NESTED conventional dir for the same reason the five above do: auditing
+// the repo's own root dist/ would grade the wrong tree.
+const viteSiteRoot = resolveSiteRoot('VITE_SITE', 'vite/dist', 'vite-spa/dist')
+
 function twinBuf(rel) {
   for (const twin of localTwinRels.get(rel) || []) {
     try {
@@ -261,6 +267,8 @@ function armModuleCtx() {
     gatsbyTree: makeSiteArm(gatsbySiteRoot),
     hugoTree: makeSiteArm(hugoSiteRoot),
     eleventyTree: makeSiteArm(eleventySiteRoot),
+    // The Vite SPA leg: one shell, hashed assets, no prerender.
+    viteTree: makeSiteArm(viteSiteRoot),
   }
 }
 

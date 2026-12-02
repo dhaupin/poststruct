@@ -40,6 +40,25 @@ The audit is a file reader by contract, so it never touches the network unless y
 - **Answers are cached** (`--external-cache`), because network results are not deterministic and a CI run should be repeatable. A fresh cache entry is reused instead of re-fetched, so only new or stale URLs hit the wire; entries expire after a week. Persist the cache file as a CI artifact and restore it next run to keep runs fast and stable.
 - **A link the baked tree names can point anywhere**, including at the runner itself. The lane fetches what the tree says, so a link to `http://169.254.169.254/...` (cloud metadata), `http://127.0.0.1:<port>/` (a co-located service), or an internal `http://10.0.0.5/` would make the run probe a host the tree's author cannot reach directly - a server-side request forgery primitive. The lane refuses such a host **before any socket opens**: a host naming a private, loopback, link-local, or otherwise non-public address is reported as `links/external-blocked` (WARN) and never fetched. The guard reads the URL's host literal in every spelling a parser accepts (dotted quad, bare integer, octal, hex, short forms, IPv6, IPv4-mapped IPv6) plus the reserved names `localhost` and `*.local`. `--external-allow-private` opts a tree that deliberately links an internal host back into the old behavior.
 
+### The audit is a pure function of tree content
+
+Two trees with identical files produce an identical finding sequence, on any
+filesystem. That is a law, not an accident, and it is what lets a `--json`
+report be diffed across machines or committed as a baseline.
+
+It was not always true. Directory order is not guaranteed - ext4 returns hash
+order - so both page walks sort explicitly. The sort is plain lexicographic
+rather than `localeCompare`, which varies with the host's ICU data.
+
+The same law governs host inference. `i18n` judges each page's hreflang edges
+against **that page's own** canonical host, falling back to a tree host derived
+from the lexicographically first canonical only when a page declares none.
+Judging a page against another page's host made the verdict depend on walk
+order, and could silently discard a broken hreflang.
+
+`page` is always forward-slashed, so every module spells a nested page the same
+way on every platform.
+
 A probe is bounded by a concurrency limit and a per-URL timeout, so one dead host cannot stall the run.
 
 ## Config (`poststruct.config.js`)

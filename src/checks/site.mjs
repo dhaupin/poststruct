@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-export function auditSite(dist, f, { expectedLocs = null } = {}) {
+export function auditSite(dist, f) {
   let sitemapLocs = 0
   const sitemapPath = join(dist, 'sitemap.xml')
   if (!existsSync(sitemapPath)) {

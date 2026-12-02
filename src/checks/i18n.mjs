@@ -20,6 +20,7 @@
 // hreflang is another site's promise, not this tree's, the same way an
 // external <a href> is out of the links module.
 import { readFileSync } from 'node:fs'
+import { findTags, attr, relTokens } from '../core.mjs'
 import { dirname, relative, sep } from 'node:path'
 import { resolveIn } from './links.mjs'
 
@@ -30,7 +31,7 @@ const decode = (s) => s.replace(/&(?:amp|quot|#39|apos|lt|gt);/g, (m) => ENTITIE
 // differences are not a conflict, language differences are.
 const primary = (tag) => String(tag).trim().toLowerCase().split('-')[0]
 
-const HREFLANG_RE = /<link\b[^>]*\brel\s*=\s*["']alternate["'][^>]*\bhreflang\s*=\s*["']([^"']+)["'][^>]*>/gi
+const isAlternate = (tag) => relTokens(tag).includes('alternate')
 
 function htmlLang(head) {
   const m = head.match(/<html\b[^>]*\blang\s*=\s*["']([^"']*)["']/i)
@@ -40,7 +41,7 @@ function htmlLang(head) {
 // The path half of an href when the target is same-origin, else null. A
 // root-relative or relative href is same-origin by definition; a
 // protocol-relative or other-scheme href is not; an absolute http(s) href is
-// same-origin only when its host matches the tree's own (see `selfHost`).
+// same-origin only when its host matches the page's own (see `hostOf`).
 function sameOriginPath(href, selfHost) {
   if (href.startsWith('//')) return null
   const abs = href.match(/^https?:\/\/([^/]+)(\/.*)?$/i)
@@ -49,18 +50,28 @@ function sameOriginPath(href, selfHost) {
   return href
 }
 
+function hostOf(head) {
+  const link = findTags(head, 'link').find((t) => relTokens(t).includes('canonical'))
+  const href = link === undefined ? null : attr(link, 'href')
+  const h = href && href.match(/^https?:\/\/([^/]+)/i)
+  return h ? h[1].toLowerCase() : null
+}
+
 export function auditI18n(dist, pages, f, opts = {}) {
   const htmlAt = (abs) => readFileSync(abs, 'utf8')
 
-  // The tree's own host, read from the first canonical link, so a
-  // self-referential absolute hreflang counts as same-origin. Derived from the
-  // tree rather than config, so it is self-describing.
-  let selfHost = null
-  for (const abs of pages) {
-    const c = htmlAt(abs).match(/<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*\bhref\s*=\s*["']([^"']*)["']/i)
-    const h = c && c[1].match(/^https?:\/\/([^/]+)/i)
-    if (h) { selfHost = h[1].toLowerCase(); break }
-  }
+  // The tree's host, used only for pages that declare no canonical of their
+  // own. Read from the lexicographically first canonical host rather than the
+  // first in walk order, so the fallback is a property of the tree's content
+  // and not of the filesystem. A tree where pages disagree about their host is
+  // a real misconfiguration - each page is judged against its own canonical
+  // below, so the disagreement surfaces instead of being masked by whichever
+  // page happened to be walked first.
+  const hosts = pages
+    .map((abs) => hostOf(htmlAt(abs).split('</head>')[0]))
+    .filter(Boolean)
+    .sort()
+  const treeHost = hosts.length ? hosts[0] : null
 
   // Pass 1: read every page once, collect its lang and its hreflang edges.
   const pagesInfo = []
@@ -72,17 +83,23 @@ export function auditI18n(dist, pages, f, opts = {}) {
     const lang = htmlLang(head)
     const metaLang = head.match(/<meta\b[^>]*\bhttp-equiv\s*=\s*["']content-language["'][^>]*\bcontent\s*=\s*["']([^"']*)["']/i)
     const ogLocale = head.match(/<meta\b[^>]*\bproperty\s*=\s*["']og:locale["'][^>]*\bcontent\s*=\s*["']([^"']*)["']/i)
+    // Each page is judged against its OWN canonical host, falling back to the
+    // tree host only when it declares none. Judging a page's edges against
+    // another page's host is how a broken hreflang used to go unreported.
+    const selfHost = hostOf(head) || treeHost
     const edges = []
-    for (const m of html.matchAll(HREFLANG_RE)) {
-      const hrefM = m[0].match(/\bhref\s*=\s*["']([^"']*)["']/i)
-      if (!hrefM) continue
-      const href = decode(hrefM[1]).trim()
+    for (const tag of findTags(html, 'link')) {
+      if (!isAlternate(tag)) continue
+      const tagLang = attr(tag, 'hreflang')
+      const tagHref = attr(tag, 'href')
+      if (tagLang === null || tagHref === null) continue
+      const href = decode(tagHref).trim()
       if (!href) continue
       const path = sameOriginPath(href, selfHost)
       if (!path) continue
       const clean = path.split('#')[0].split('?')[0]
       if (!clean) continue
-      edges.push({ tag: m[1].trim(), path: clean, baseDir })
+      edges.push({ tag: tagLang.trim(), path: clean, baseDir })
     }
     pagesInfo.push({ abs, page, baseDir, lang, metaLang: metaLang && metaLang[1], ogLocale: ogLocale && ogLocale[1], edges })
   }

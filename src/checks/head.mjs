@@ -1,7 +1,7 @@
 // src/checks/head.mjs - per-page head hygiene. Ported from the battle-tested
 // creadev audit script (round-trip tested on 16 production routes, negative
 // test proven: doctored output -> FAILs -> exit 1).
-import { grabMeta } from '../core.mjs'
+import { grabMeta, findTags, relTokens, attr } from '../core.mjs'
 
 export const OG = ['og:title', 'og:description', 'og:image', 'og:url', 'og:type', 'og:site_name', 'og:locale']
 export const TW = ['twitter:card', 'twitter:title', 'twitter:description', 'twitter:image']
@@ -20,7 +20,7 @@ export function auditHead(pageModel, f, { is404 = false } = {}) {
   }
 
   // title
-  const title = head.match(/<title[^>]*>([\s\S]*?)<\/title>/)
+  const title = head.match(/<title[^>]*>([\s\S]*?)<\/title>/i)
   if (!title || !title[1].trim()) {
     f.fail(page, 'head/title-missing', 'missing <title>')
   } else {
@@ -34,10 +34,14 @@ export function auditHead(pageModel, f, { is404 = false } = {}) {
   if (!desc) f.fail(page, 'head/description-missing', 'missing meta description')
   else if (desc.length < 70 || desc.length > 165) f.warn(page, 'head/description-length', `description ${desc.length} chars (outside 70-165, may truncate)`)
 
-  // canonical
-  const canonical = head.match(/<link[^>]+rel="canonical"[^>]+href="([^"]*)"/)
-  if (!canonical || !canonical[1]) f.fail(page, 'head/canonical-missing', 'missing canonical link')
-  else if (!/^https?:\/\//.test(canonical[1])) f.fail(page, 'head/canonical-relative', `canonical not absolute: ${canonical[1]}`)
+  // canonical. rel is a token list and attributes are case-insensitive, so a
+  // `rel='canonical'`, an uppercase tag, or a swapped attribute order is the
+  // same link - an equality test on one spelling reported valid markup as
+  // missing.
+  const canonical = findTags(head, 'link').find((t) => relTokens(t).includes('canonical'))
+  const canonicalHref = canonical === undefined ? null : attr(canonical, 'href')
+  if (!canonicalHref) f.fail(page, 'head/canonical-missing', 'missing canonical link')
+  else if (!/^https?:\/\//.test(canonicalHref)) f.fail(page, 'head/canonical-relative', `canonical not absolute: ${canonicalHref}`)
 
   // OG + Twitter sets
   for (const prop of OG) {
@@ -58,7 +62,7 @@ export function auditHead(pageModel, f, { is404 = false } = {}) {
   }
 
   // JSON-LD
-  const blocks = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+  const blocks = [...html.matchAll(/<script\b[^>]*\btype\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)]
   if (!blocks.length) f.warn(page, 'head/jsonld-absent', 'no JSON-LD structured data')
   for (const b of blocks) {
     let d
@@ -74,7 +78,7 @@ export function auditHead(pageModel, f, { is404 = false } = {}) {
   }
 
   // h1 sanity
-  const h1s = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)]
+  const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)]
   const text = h1s.map(m => m[1].replace(/<[^>]+>/g, '').trim()).filter(Boolean)
   if (!text.length) f.warn(page, 'head/h1-absent', 'no non-empty <h1>')
   else if (text.length > 1) f.warn(page, 'head/h1-multiple', `${text.length} <h1> elements (prefer one)`)
