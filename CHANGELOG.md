@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed (2026-12-02)
+
+- **The docs lane and the README moved to the pins the tree actually carries.** `scripts/build-docs.sh`, `docs/ci.md`, `docs/playbooks.md`, and `docs/freestruct.config.yml` now name `freestruct@1.5.0` (the lane's `freestruct-version`), not the retired 1.2.0; `docs/ci.md` also spells the real Jekyll output (`docs/_site`) instead of `dist`. The README's packstruct claims follow the tree: `1.1.3` (was `1.0.0`), the committed pack ledger's 24 rows (was 22), and the conformance lane's 10/10 cases (was 8/8). The CI comment in `test.yml` names the exact pins it resolves.
+
 ## [1.3.1] - 2026-12-02
 
 This cut folds the 1.3.0 arc: that version was never tagged or published, so its determinism fix ships in this tarball. The npm line moves 1.2.0 to 1.3.1.

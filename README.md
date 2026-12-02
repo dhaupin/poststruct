@@ -12,7 +12,7 @@ Poststruct **owns** the audit of a baked artifact: walking a directory of shippe
 
 Poststruct **defers** to [packstruct](https://github.com/dhaupin/packstruct) for the pack contract: manifest validation, pack naming, the `pack.json` schema, and semver policy all live in SPEC v1 and are consumed here verbatim rather than restated. The loader conforms to that spec (`npm run conform:packs` proves it) and does not re-derive it.
 
-Shared vocabulary is consumed, not copied: pack ids are namespaced by pack slug, verdicts are packstruct's, and the spec is referenced by version (the exact `1.0.0` devDependency pin) rather than duplicated in prose. Copies drift; a pin does not.
+Shared vocabulary is consumed, not copied: pack ids are namespaced by pack slug, verdicts are packstruct's, and the spec is referenced by version (an exact devDependency pin) rather than duplicated in prose. Copies drift; a pin does not.
 
 House rules adopted from the family: no-fiction docs (every claim verified against the actual tool before it lands), fail loudly at the cause (unsupported shapes are refused by name, never silently accepted), and zero runtime dependencies (plain Node ESM).
 
@@ -45,7 +45,7 @@ The corpus is `test/fixtures/good` (must audit clean) and `test/fixtures/bad` (m
 
 ## Packs (realized)
 
-The `/packs` mount follows the shared [packstruct](https://github.com/dhaupin/packstruct) SPEC v1, check profile: `packs/public/<name>/pack.json` + entry exporting `{ checks: [...] }`, ids namespaced by pack slug, and the config `packs:` entry as the arm. The loader is realized here: `packs/public/eyes-reference/` ships the reference-shape pack and `packs/public/eyestruct-shapes/` ships the canon-audit pack over an eyestruct-shaped lab tree (seven pure file checks, the `EYESTRUCT_TREE` target knob, one BOUNDED docket when no tree is present, never a fake pass), both against the committed `packs/eye-ledger.json` verdict baseline (22 rows). The packs ride the published tarball (`files` carries `packs/`), so a consumer arms `node_modules/poststruct/packs/public/<name>` from the exact pin - `test/distribution-run.mjs` pins that contract. The pack lane runs as the discoverable wrapper verb `poststruct lint-packs [--deep]` over the repo's own packstruct install (exact 1.0.0 devDependency pin), and the CI battery (`npm run check`) carries the deep lint plus `npm run conform:packs`, which proves the loader itself conforms. Future shape packs keep landing per the PRD.
+The `/packs` mount follows the shared [packstruct](https://github.com/dhaupin/packstruct) SPEC v1, check profile: `packs/public/<name>/pack.json` + entry exporting `{ checks: [...] }`, ids namespaced by pack slug, and the config `packs:` entry as the arm. The loader is realized here: `packs/public/eyes-reference/` ships the reference-shape pack and `packs/public/eyestruct-shapes/` ships the canon-audit pack over an eyestruct-shaped lab tree (seven pure file checks, the `EYESTRUCT_TREE` target knob, one BOUNDED docket when no tree is present, never a fake pass), both against the committed `packs/eye-ledger.json` verdict baseline (24 rows). The packs ride the published tarball (`files` carries `packs/`), so a consumer arms `node_modules/poststruct/packs/public/<name>` from the exact pin - `test/distribution-run.mjs` pins that contract. The pack lane runs as the discoverable wrapper verb `poststruct lint-packs [--deep]` over the repo's own packstruct install (exact 1.1.3 devDependency pin), and the CI battery (`npm run check`) carries the deep lint plus `npm run conform:packs`, which proves the loader itself conforms. Future shape packs keep landing per the PRD.
 
 ## Release ladder
 
@@ -62,5 +62,5 @@ The `/packs` mount follows the shared [packstruct](https://github.com/dhaupin/pa
 - [prestruct](https://github.com/dhaupin/prestruct) - source-time audit, my upstream sibling
 - [freestruct](https://github.com/dhaupin/freestruct) - post-SSG injection, my other sibling
 - [crashtest](https://github.com/dhaupin/crashtest) - transport-level adversarial testing
-- [packstruct](https://github.com/dhaupin/packstruct) - the shared packs spec (pinned 1.0.0 as an exact devDependency here; `npm run conform:packs` proves the pack loader itself conforms - 8/8 audit cases honored)
+- [packstruct](https://github.com/dhaupin/packstruct) - the shared packs spec (pinned 1.1.3 as an exact devDependency here; `npm run conform:packs` proves the pack loader itself conforms - 10/10 audit cases honored)
 - **The workshop** → [Creadev.org](https://creadev.org) (poststruct is made by Rook @ Creadev.org — the same home as the landing and docs surfaces above)

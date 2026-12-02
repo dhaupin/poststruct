@@ -218,3 +218,13 @@ Every family project publishes to npm; the project's own surfaces did not always
 - **Proof.** A new npm-parity test proves each shipped surface links the published `package.json` name, so a rename or a dropped surface reds instead of shipping a package nobody can find.
 - **Battery + lint:docs green.**
 - **No version bump.**
+
+---
+
+### 2026-12-02 - session: pins and docs audited against the tree
+
+- **Pins.** The family deps were already the current cuts (`crashtest 1.4.0`, `eyestruct 1.3.2`, `packstruct 1.1.3`, web `prestruct ^1.6.0`); nothing to bump. `npm test` 9 + 11 legs green and `npm run check` green (docs, packs, conformance 10/10, pins).
+- **The docs lane was naming a retired freestruct.** `scripts/build-docs.sh`, `docs/ci.md` (description, snippet, contract paragraph), `docs/playbooks.md`, and `docs/freestruct.config.yml` all said 1.2.0 while the lane's `freestruct-version` is 1.5.0. They now agree, and the ci.md snippet spells the real paths (`bundle exec jekyll build` -> `docs/_site`, pagefind over `docs/_site`) instead of `dist`.
+- **README fiction retired.** The packstruct pin read `1.0.0` in three places (the tree pins `1.1.3`), the pack ledger read 22 rows (it carries 24), and conformance read 8/8 (it honors 10/10). The spec reference is numberless now, so the pin is the only version.
+- **CI comment.** `test.yml`'s "EXACT pins" comment named eyestruct 1.0.0 / packstruct 1.0.0 / crashtest 1.1.0; it now names 1.3.2 / 1.1.3 / 1.4.0.
+- **Announcements verified.** The 1.3.1 post is the version on npm (published 2026-12-02), its index row is present, the page serves 200, and the sitemap lists it; the 1.2.0 and earlier posts are intact and indexed. No 1.3.0 post on purpose - that version was never published.
