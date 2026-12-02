@@ -14,6 +14,16 @@ export class Findings {
   get hasFails() { return this.fails.length > 0 }
 }
 
+// A path that exists but is not a directory is a CALLER mistake (a config
+// naming a file where a directory belongs), not a missing build. Naming it here
+// keeps the raw `ENOTDIR: scandir '/tmp/...'` from reading as a tool bug.
+function requireDir(dir, what) {
+  if (!existsSync(dir)) throw new Error(what)
+  let isDir = false
+  try { isDir = statSync(dir).isDirectory() } catch { /* the existence check owns it */ }
+  if (!isDir) throw new Error(`${dir} is not a directory (a file path was given where a directory belongs)`)
+}
+
 // Directory order is not guaranteed: ext4 returns hash order, not sorted. Both
 // walks sort explicitly, and the sort is plain lexicographic on purpose -
 // localeCompare varies with the host's ICU data, which would trade one
@@ -25,7 +35,7 @@ export class Findings {
 // happens to sort: the test has to be able to hand in a shuffled order and see
 // the walk normalize it, or the law is asserted but never exercised.
 export function walkHtml(dir, readdir = readdirSync) {
-  if (!existsSync(dir)) throw new Error(`No ${dir}/ directory - run the build first.`)
+  requireDir(dir, `No ${dir}/ directory - run the build first.`)
   let out = []
   for (const name of readdir(dir)) {
     const p = join(dir, name)
@@ -39,7 +49,7 @@ export function walkHtml(dir, readdir = readdirSync) {
 // prose, not only baked HTML. Same walk shape as walkHtml, one extension set.
 export const TEXT_EXTS = ['.md', '.markdown', '.yml', '.yaml', '.json', '.txt']
 export function walkText(dir, exts = TEXT_EXTS, readdir = readdirSync) {
-  if (!existsSync(dir)) throw new Error(`No ${dir}/ directory - run the build first.`)
+  requireDir(dir, `No ${dir}/ directory - check language.textDirs in the config (it must name existing directories)`)
   let out = []
   for (const name of readdir(dir)) {
     const p = join(dir, name)
@@ -62,8 +72,14 @@ export function textKind(path) {
 // frontmatter string (null when absent) and the remaining body, so frontmatter
 // is a defined input part rather than an accident of the markdown text.
 export function splitFrontmatter(raw) {
-  const m = raw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n?/)
-  return m ? { frontmatter: m[1], body: raw.slice(m[0].length) } : { frontmatter: null, body: raw }
+  // An EMPTY block (`---` directly followed by `---`) is valid, and Jekyll,
+  // Eleventy, and Hugo all emit them. The old pattern required a newline
+  // between the delimiters, so an empty block read as "no frontmatter at all"
+  // and the delimiters were then graded as prose - two false FAILs on a legal
+  // file. The content-and-newline pair is optional as a UNIT, which is what
+  // lets the closing delimiter sit directly under the opening one.
+  const m = raw.match(/^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/)
+  return m ? { frontmatter: m[1] ?? '', body: raw.slice(m[0].length) } : { frontmatter: null, body: raw }
 }
 
 // The prose of one file, per kind. This is the "text profile" the language
@@ -114,9 +130,66 @@ export function loadPage(dir, path) {
   return { page: relative(dir, path).split(sep).join('/'), html, head: html.split('</head>')[0] }
 }
 
-// Order-tolerant meta grab: tries both attribute orders.
-export function grabMeta(head, attr, name) {
-  const m = head.match(new RegExp(`<meta[^>]+${attr}="${name}"[^>]*content="([^"]*)"`))
-    || head.match(new RegExp(`<meta[^>]+content="([^"]*)"[^>]*${attr}="${name}"`))
-  return m ? m[1] : null
+// ---- attribute reading ----------------------------------------------------
+//
+// HTML attribute names are case-insensitive, values may be double-quoted,
+// single-quoted, or unquoted, and a boolean attribute may carry no value at
+// all. Every module used to hand-roll a regex assuming one spelling, so a page
+// that wrote `rel='canonical'` or `<META NAME=...>` was reported as MISSING the
+// thing it plainly had - a false FAIL on valid markup, which is worse than a
+// miss because it teaches the reader to distrust the whole report.
+//
+// One reader, used everywhere: `attrs` splits a tag's attributes once and the
+// helpers read through it, so a new spelling is handled in one place.
+const TAG_ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`=<>]+)))?/g
+
+export function attrs(tag) {
+  const out = new Map()
+  // Strip the tag name and the closing bracket, then the self-closing slash -
+  // but ONLY when whitespace or a quote precedes it. `href=https://e.com/>`
+  // ends in `/>` where the slash is part of an unquoted VALUE, not a
+  // self-closing marker; HTML resolves that in the value's favour, and eating
+  // it would silently truncate the URL.
+  const body = tag
+    .replace(/^<\s*\/?\s*[^\s/>]+/, '')
+    .replace(/>$/, '')
+    .replace(/(?<=[\s"'])\/$/, '')
+  for (const m of body.matchAll(TAG_ATTR)) {
+    const name = m[1].toLowerCase()
+    // A bare boolean attribute reads as '' (present), never absent - that is
+    // the distinction `hasAttr` exists for, and `alt` depends on it.
+    if (!out.has(name)) out.set(name, m[2] ?? m[3] ?? m[4] ?? '')
+  }
+  return out
+}
+
+export function attr(tag, name) {
+  const v = attrs(tag).get(String(name).toLowerCase())
+  return v === undefined ? null : v
+}
+
+export function hasAttr(tag, name) {
+  return attrs(tag).has(String(name).toLowerCase())
+}
+
+// `rel` is a space-separated token list, not an opaque string: rel="canonical
+// alternate" carries both, and an equality test would see neither.
+export function relTokens(tag) {
+  return (attr(tag, 'rel') || '').toLowerCase().split(/\s+/).filter(Boolean)
+}
+
+// Every <name ...> tag in the document, in order.
+export function findTags(html, name) {
+  const re = new RegExp(`<${name}\\b[^>]*>`, 'gi')
+  return [...html.matchAll(re)].map((m) => m[0])
+}
+
+export function grabMeta(head, attrName, name) {
+  for (const tag of findTags(head, 'meta')) {
+    if ((attr(tag, attrName) || '').toLowerCase() === String(name).toLowerCase()) {
+      const content = attr(tag, 'content')
+      if (content !== null) return content
+    }
+  }
+  return null
 }

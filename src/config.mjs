@@ -9,7 +9,7 @@
 // through each check. That keeps checks pure file readers (they always report
 // what they see) and makes the mapping one place: 'off' drops a finding, 'warn'
 // demotes a fail, 'fail' promotes a warn.
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -30,24 +30,76 @@ export async function loadConfig(cwd = process.cwd()) {
       const mod = await import(pathToFileURL(p).href)
       raw = mod.default ?? mod
     }
-    return normalize(raw, name)
+    const cfg = normalize(raw, name)
+    // textDirs are directories by contract. Verifying here (not at walk time)
+    // lets the refusal name the config field the user actually wrote, instead
+    // of surfacing a bare ENOTDIR carrying an absolute temp path later.
+    for (const td of cfg.language.textDirs) {
+      const abs = join(cwd, td)
+      let ok = false
+      try { ok = statSync(abs).isDirectory() } catch { ok = false }
+      if (!ok) {
+        throw new Error(`${name}: language.textDirs['${td}'] is not a directory (resolved to ${abs}) - name existing source directories relative to the config`)
+      }
+    }
+    return cfg
   }
   return normalize({}, null)
 }
 
 function normalize(raw, source) {
   const checks = raw.checks || {}
+  if (typeof checks !== 'object' || Array.isArray(checks)) {
+    throw new Error(`${source}: checks must be an object of { "<id or prefix>": "fail" | "warn" | "off" }`)
+  }
   for (const [pattern, level] of Object.entries(checks)) {
     if (!LEVELS.includes(level)) {
       throw new Error(`${source}: checks['${pattern}'] is '${level}' (want fail | warn | off)`)
     }
   }
+  // Shape validation, not just the two fields that happened to bite first.
+  // A config is user-written, so a wrong shape is a USAGE error and must say
+  // so by name - the modules downstream would otherwise die on a raw
+  // `TypeError`/`ENOTDIR` carrying a temp path, which reads as a tool bug
+  // rather than a fixable config mistake.
   const lang = raw.language || {}
-  if (lang.textDirs !== undefined && !Array.isArray(lang.textDirs)) {
-    throw new Error(`${source}: language.textDirs must be an array of directories`)
+  if (typeof lang !== 'object' || Array.isArray(lang)) {
+    throw new Error(`${source}: language must be an object`)
   }
-  if (raw.packs !== undefined && !Array.isArray(raw.packs)) {
+  if (lang.textDirs !== undefined && (!Array.isArray(lang.textDirs) || lang.textDirs.some((d) => typeof d !== 'string' || !d))) {
+    throw new Error(`${source}: language.textDirs must be an array of directory paths`)
+  }
+  // Each entry is a bare term (warn by default) or { term, level } - both are
+  // documented, so both must pass. Validate the shape, not one spelling of it.
+  if (lang.bannedTerms !== undefined) {
+    const bad = !Array.isArray(lang.bannedTerms) || lang.bannedTerms.some((t) => {
+      if (typeof t === 'string') return !t
+      return !t || typeof t !== 'object' || typeof t.term !== 'string' || !t.term ||
+        (t.level !== undefined && !LEVELS.includes(t.level))
+    })
+    if (bad) throw new Error(`${source}: language.bannedTerms must be an array of terms or { term, level } objects (level: ${LEVELS.join(' | ')})`)
+  }
+  // dashClasses maps a class name to its regex SOURCE (language.mjs iterates
+  // Object.entries), so the shape is an object of string values, not an array.
+  if (lang.dashClasses !== undefined && lang.dashClasses !== null) {
+    const bad = typeof lang.dashClasses !== 'object' || Array.isArray(lang.dashClasses) ||
+      Object.values(lang.dashClasses).some((src) => typeof src !== 'string')
+    if (bad) throw new Error(`${source}: language.dashClasses must be an object of { "<class name>": "<regex source>" } (or null)`)
+  }
+  if (raw.packs !== undefined && (!Array.isArray(raw.packs) || raw.packs.some((p) => typeof p !== 'string' || !p))) {
     throw new Error(`${source}: packs must be an array of local paths or npm names`)
+  }
+  const scope = raw.scope || {}
+  if (typeof scope !== 'object' || Array.isArray(scope)) {
+    throw new Error(`${source}: scope must be an object`)
+  }
+  // is404 is a PREDICATE over a page path, so it can only be declared in a
+  // .js/.mjs config; a JSON config naming a string is a mistake worth naming.
+  if (scope.is404 !== undefined && scope.is404 !== null && typeof scope.is404 !== 'function') {
+    throw new Error(`${source}: scope.is404 must be a function of (page) - declare it in a .js/.mjs config, not JSON (got ${typeof scope.is404})`)
+  }
+  if (scope.skip !== undefined && (!Array.isArray(scope.skip) || scope.skip.some((g) => typeof g !== 'string' || !g))) {
+    throw new Error(`${source}: scope.skip must be an array of glob strings`)
   }
   return {
     source,
@@ -68,7 +120,7 @@ function normalize(raw, source) {
     // entry is a local path or an installed npm name; the loader resolves and
     // validates them, never downloads. Absent = no packs armed.
     packs: raw.packs || [],
-    scope: { is404: raw.scope?.is404 || null, skip: raw.scope?.skip || [] },
+    scope: { is404: scope.is404 ?? null, skip: scope.skip || [] },
   }
 }
 

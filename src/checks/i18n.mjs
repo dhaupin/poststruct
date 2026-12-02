@@ -20,6 +20,7 @@
 // hreflang is another site's promise, not this tree's, the same way an
 // external <a href> is out of the links module.
 import { readFileSync } from 'node:fs'
+import { findTags, attr, relTokens } from '../core.mjs'
 import { dirname, relative, sep } from 'node:path'
 import { resolveIn } from './links.mjs'
 
@@ -30,7 +31,7 @@ const decode = (s) => s.replace(/&(?:amp|quot|#39|apos|lt|gt);/g, (m) => ENTITIE
 // differences are not a conflict, language differences are.
 const primary = (tag) => String(tag).trim().toLowerCase().split('-')[0]
 
-const HREFLANG_RE = /<link\b[^>]*\brel\s*=\s*["']alternate["'][^>]*\bhreflang\s*=\s*["']([^"']+)["'][^>]*>/gi
+const isAlternate = (tag) => relTokens(tag).includes('alternate')
 
 function htmlLang(head) {
   const m = head.match(/<html\b[^>]*\blang\s*=\s*["']([^"']*)["']/i)
@@ -49,10 +50,10 @@ function sameOriginPath(href, selfHost) {
   return href
 }
 
-const CANONICAL_RE = /<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*\bhref\s*=\s*["']([^"']*)["']/i
 function hostOf(head) {
-  const c = head.match(CANONICAL_RE)
-  const h = c && c[1].match(/^https?:\/\/([^/]+)/i)
+  const link = findTags(head, 'link').find((t) => relTokens(t).includes('canonical'))
+  const href = link === undefined ? null : attr(link, 'href')
+  const h = href && href.match(/^https?:\/\/([^/]+)/i)
   return h ? h[1].toLowerCase() : null
 }
 
@@ -87,16 +88,18 @@ export function auditI18n(dist, pages, f, opts = {}) {
     // another page's host is how a broken hreflang used to go unreported.
     const selfHost = hostOf(head) || treeHost
     const edges = []
-    for (const m of html.matchAll(HREFLANG_RE)) {
-      const hrefM = m[0].match(/\bhref\s*=\s*["']([^"']*)["']/i)
-      if (!hrefM) continue
-      const href = decode(hrefM[1]).trim()
+    for (const tag of findTags(html, 'link')) {
+      if (!isAlternate(tag)) continue
+      const tagLang = attr(tag, 'hreflang')
+      const tagHref = attr(tag, 'href')
+      if (tagLang === null || tagHref === null) continue
+      const href = decode(tagHref).trim()
       if (!href) continue
       const path = sameOriginPath(href, selfHost)
       if (!path) continue
       const clean = path.split('#')[0].split('?')[0]
       if (!clean) continue
-      edges.push({ tag: m[1].trim(), path: clean, baseDir })
+      edges.push({ tag: tagLang.trim(), path: clean, baseDir })
     }
     pagesInfo.push({ abs, page, baseDir, lang, metaLang: metaLang && metaLang[1], ogLocale: ogLocale && ogLocale[1], edges })
   }

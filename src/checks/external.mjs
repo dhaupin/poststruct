@@ -22,6 +22,7 @@
 // test suite (the same reason the sibling checks take no seam at all).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, relative, sep } from 'node:path'
+import { findTags, attr } from '../core.mjs'
 
 const ABS = /^https?:\/\//i
 
@@ -199,8 +200,10 @@ const UA = (() => {
 export function collectExternal(pages, htmlAt) {
   const urls = new Set()
   for (const abs of pages) {
-    for (const m of htmlAt(abs).matchAll(/<a\b[^>]*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
-      const href = decode(m[1] ?? m[2] ?? '').trim()
+    for (const tag of findTags(htmlAt(abs), 'a')) {
+      const raw = attr(tag, 'href')
+      if (raw === null) continue
+      const href = decode(raw).trim()
       if (ABS.test(href)) urls.add(href)
     }
   }

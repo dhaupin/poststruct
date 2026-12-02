@@ -22,6 +22,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { resolveIn } from './links.mjs'
+import { findTags, attr, relTokens } from '../core.mjs'
 
 // Candidate feed files: a .rss/.atom extension is always a feed; a .xml file
 // counts only when a page declares it as a feed alternate (so sitemap.xml and
@@ -31,14 +32,12 @@ const XML_EXT = /\.xml$/i
 
 // A page's feed alternates: <link rel="alternate" type="application/rss+xml"
 // href="..."> and the atom twin.
-const FEED_LINK_RE = /<link\b[^>]*\brel\s*=\s*["']alternate["'][^>]*>/gi
-const isFeedType = (tag) => /application\/(rss|atom)\+xml/i.test(tag)
-const attr = (tag, name) => { const m = tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 'i')); return m ? m[1] : null }
+const isFeedType = (tag) => /application\/(rss|atom)\+xml/i.test(attr(tag, 'type') || '')
 
 function candidateFeedFiles(dir, declaredPaths) {
   const out = []
   const walk = (d) => {
-    for (const name of readdirSync(d)) {
+    for (const name of readdirSync(d).sort()) {
       const p = join(d, name)
       if (statSync(p).isDirectory()) walk(p)
       else if (FEED_EXT.test(name) || (XML_EXT.test(name) && declaredPaths.has(relative(dir, p).split(sep).join('/')))) out.push(p)
@@ -56,8 +55,8 @@ export function auditFeeds(dist, pages, f, opts = {}) {
     const html = readFileSync(abs, 'utf8')
     const page = relative(dist, abs).split(sep).join('/')
     const baseDir = page.includes('/') ? page.slice(0, page.lastIndexOf('/')) : ''
-    for (const m of html.matchAll(FEED_LINK_RE)) {
-      const tag = m[0]
+    for (const tag of findTags(html, 'link')) {
+      if (!relTokens(tag).includes('alternate')) continue
       if (!isFeedType(tag)) continue
       const href = attr(tag, 'href')
       if (!href) continue
@@ -91,8 +90,8 @@ export function auditFeeds(dist, pages, f, opts = {}) {
 
     for (const item of items) {
       const link = isAtom
-        ? (item.match(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["']/i) || [])[1]
-        : (item.match(/<link>([\s\S]*?)<\/link>/i) || [])[1]
+        ? attr(findTags(item, 'link')[0] || '', 'href')
+        : (item.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i) || [])[1]
       if (!link) continue
       const href = link.trim()
       if (/^https?:\/\//i.test(href) || href.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(href)) continue

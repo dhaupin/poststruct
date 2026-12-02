@@ -11,6 +11,7 @@
 // a 404 on the host, so existsSync alone would report a lie.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, dirname, relative, sep } from 'node:path'
+import { findTags, attr } from '../core.mjs'
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 const HAS_EXT = /\/[^/]*\.\w+$/
@@ -73,8 +74,10 @@ export function auditLinks(dist, pages, f, { anchorLevel = 'warn' } = {}) {
     const page = relative(dist, abs).split(sep).join('/')
     const baseDir = dirname(page) === '.' ? '' : dirname(page)
 
-    for (const m of html.matchAll(/<a\b[^>]*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
-      const href = decode(m[1] ?? m[2] ?? '')
+    for (const tag of findTags(html, 'a')) {
+      const raw = attr(tag, 'href')
+      if (raw === null) continue
+      const href = decode(raw)
       if (!href || href.startsWith('//') || SCHEME.test(href)) continue
 
       const hashAt = href.indexOf('#')

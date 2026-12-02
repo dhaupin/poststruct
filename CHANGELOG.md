@@ -6,6 +6,54 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed: valid markup no longer fails (1.3.1)
+
+Every module read HTML attributes with its own regex, and each regex assumed one
+spelling: double quotes, lowercase attribute names, `rel` written before `href`.
+A page that wrote `rel='canonical'`, or `<META NAME="description">`, was reported
+as MISSING the thing it plainly had. These were false FAILs on legal input,
+which is the worst failure mode a linter has - it does not just miss a bug, it
+teaches the reader to skim past the FAIL column.
+
+There is now one attribute reader in `src/core.mjs` (`attrs`, `attr`, `hasAttr`,
+`relTokens`, `findTags`) and every module reads through it. Handled everywhere:
+
+| Spelling | Was | Now |
+| --- | --- | --- |
+| `rel='canonical'` (single quotes) | `head/canonical-missing` FAIL | read |
+| `<LINK REL=...>` (uppercase) | `head/canonical-missing` FAIL | read |
+| `<link href=... rel=canonical>` (order) | `head/canonical-missing` FAIL | read |
+| `href=https://e.com/` (unquoted) | not matched | read, trailing slash intact |
+| `rel="canonical alternate"` (token list) | not matched | read |
+| `<meta name='description'>` | `head/description-missing` FAIL | read |
+
+Two false negatives fell out of the same seam and are fixed too: `data-alt` was
+accepted as `alt` (any attribute merely *containing* the name counted), and an
+unquoted `href` was never extracted at all.
+
+**Empty frontmatter blocks are valid.** `---` immediately followed by `---` is
+what Jekyll, Eleventy, and Hugo emit for a file with no keys. `splitFrontmatter`
+required a newline between the delimiters, so the block read as "no frontmatter"
+and the delimiters were then graded as prose - two false FAILs
+(`language/frontmatter-unparsed` and `frontmatter/block-missing`) on a legal
+file. An unterminated block still reports as malformed.
+
+**A wrong-shaped config refuses by name instead of crashing.** `scope.is404`
+must be a function, `scope.skip` an array of globs, `language.bannedTerms` an
+array, `checks` an object, and `language.textDirs` directories that exist. Each
+was a raw `TypeError` or `ENOTDIR` carrying an absolute temp path, which reads
+as a tool bug rather than a config mistake. `checks: "off"` was iterated
+character by character and reported `checks['0'] is 'o'`.
+
+**Also fixed:** the feeds walk is sorted (the same determinism law as every
+other walk, missed in one file), and `auditSite`'s unused `expectedLocs`
+parameter is gone.
+
+New battery leg `test/valid-markup-run.mjs` pins the spelling matrix and the
+negative legs - `data-alt` still is not `alt`, a whitespace-only alt is still a
+slip, an unterminated block is still malformed - so tolerance can never be
+satisfied by going blind.
+
 ### Fixed: the audit is now a pure function of tree content (1.3.0)
 
 `walkHtml` and `walkText` inherited `readdirSync` order, which is not sorted.
