@@ -77,7 +77,7 @@ export async function runAudit(dir = 'dist', opts = {}) {
   // The prose view: the baked pages' rendered text plus any source text dirs
   // the config names (the text-shaped input profile, issue#7). The language
   // module grades it, and a check-profile pack reads the same view via ctx.
-  const docs = pages.map((p) => ({ abs: p, path: relative(dir, p), kind: 'html' }))
+  const docs = pages.map((p) => ({ abs: p, path: relative(dir, p).split(sep).join('/'), kind: 'html' }))
   for (const td of config.language.textDirs) {
     const base = join(opts.cwd || process.cwd(), td)
     for (const p of walkText(base)) docs.push({ abs: p, path: relative(opts.cwd || process.cwd(), p), kind: textKind(p) })

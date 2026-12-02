@@ -2,7 +2,7 @@
 // engines emit aligned multi-space attributes, and a naive single-space
 // regex false-negatives on their own output (caught on the first audit).
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 
 export class Findings {
   constructor() { this.fails = []; this.warns = [] }
@@ -14,29 +14,39 @@ export class Findings {
   get hasFails() { return this.fails.length > 0 }
 }
 
-export function walkHtml(dir) {
+// Directory order is not guaranteed: ext4 returns hash order, not sorted. Both
+// walks sort explicitly, and the sort is plain lexicographic on purpose -
+// localeCompare varies with the host's ICU data, which would trade one
+// machine-dependence for another. Without this, page order (and therefore
+// finding order, and for i18n the verdict itself) would depend on the
+// filesystem the build landed on. Same law as walkFiles in config.mjs.
+//
+// `readdir` is injected because the hazard is invisible on a filesystem that
+// happens to sort: the test has to be able to hand in a shuffled order and see
+// the walk normalize it, or the law is asserted but never exercised.
+export function walkHtml(dir, readdir = readdirSync) {
   if (!existsSync(dir)) throw new Error(`No ${dir}/ directory - run the build first.`)
   let out = []
-  for (const name of readdirSync(dir)) {
+  for (const name of readdir(dir)) {
     const p = join(dir, name)
-    if (statSync(p).isDirectory()) out = out.concat(walkHtml(p))
+    if (statSync(p).isDirectory()) out = out.concat(walkHtml(p, readdir))
     else if (name.endsWith('.html')) out.push(p)
   }
-  return out
+  return out.sort()
 }
 
 // The text-shaped input profile (issue#7): the language module grades source
 // prose, not only baked HTML. Same walk shape as walkHtml, one extension set.
 export const TEXT_EXTS = ['.md', '.markdown', '.yml', '.yaml', '.json', '.txt']
-export function walkText(dir, exts = TEXT_EXTS) {
+export function walkText(dir, exts = TEXT_EXTS, readdir = readdirSync) {
   if (!existsSync(dir)) throw new Error(`No ${dir}/ directory - run the build first.`)
   let out = []
-  for (const name of readdirSync(dir)) {
+  for (const name of readdir(dir)) {
     const p = join(dir, name)
-    if (statSync(p).isDirectory()) out = out.concat(walkText(p, exts))
+    if (statSync(p).isDirectory()) out = out.concat(walkText(p, exts, readdir))
     else if (exts.some((e) => name.toLowerCase().endsWith(e))) out.push(p)
   }
-  return out
+  return out.sort()
 }
 
 export function textKind(path) {
@@ -98,7 +108,10 @@ function jsonStrings(node, out = []) {
 
 export function loadPage(dir, path) {
   const html = readFileSync(path, 'utf8')
-  return { page: relative(dir, path), html, head: html.split('</head>')[0] }
+  // Forward slashes in `page`, always. `relative` yields backslashes on
+  // Windows, and every other module already normalizes; without it here the
+  // head and a11y findings would spell the same page differently from the rest.
+  return { page: relative(dir, path).split(sep).join('/'), html, head: html.split('</head>')[0] }
 }
 
 // Order-tolerant meta grab: tries both attribute orders.

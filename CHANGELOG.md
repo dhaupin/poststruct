@@ -6,6 +6,49 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed: the audit is now a pure function of tree content (1.3.0)
+
+`walkHtml` and `walkText` inherited `readdirSync` order, which is not sorted.
+ext4 returns hash order, so page order - and therefore finding order - depended
+on the filesystem the build landed on. That much was cosmetic. Checking it
+found a worse bug in the same seam.
+
+**`i18n` could return a different verdict for the same tree.** It inferred the
+tree's canonical host from the *first* canonical link in walk order, then judged
+every page's hreflang edges against it. So on a tree where two pages disagree
+about their host - a real misconfiguration - one walk order reported the broken
+hreflang and the other silently discarded it:
+
+```
+aaa first -> []
+zzz first -> ["zzz.html:i18n/hreflang-orphan"]
+```
+
+Each page is now judged against its **own** canonical host, falling back to a
+tree host derived from the lexicographically first canonical host (content, not
+walk order) only when a page declares none. Both orders now report the orphan.
+
+Both walks sort explicitly. The sort is plain lexicographic rather than
+`localeCompare`, which varies with the host's ICU data and would trade one
+machine-dependence for another.
+
+`loadPage` now forward-slashes `page`. `relative()` yields backslashes on
+Windows, and every other module already normalized, so `head/*` and `a11y/*`
+findings spelled a nested page differently from `i18n`, `links`, `feeds`, and
+`external` on the same run. No-op on POSIX.
+
+**This is a minor, not a patch**, because finding order moves in every
+consumer's output. Counts, membership, and exit codes are unchanged; the
+sequence is not.
+
+`test/determinism-run.mjs` pins all of it. Two of its legs inject a reversed
+`readdir` rather than relying on creation order, because every filesystem
+reachable from CI happens to sort - a creation-order test alone would assert
+the law without exercising it, and did: removing the sort left the suite green
+until the injection legs were added. Both fixes are mutation-proven; the
+`loadPage` leg is not, and says so in the file, because on Linux it is a no-op.
+
+
 ### Added: `vite-react-spa-shapes`, the SPA dist pack (poststruct#97)
 
 A `vite build` dist inverts the usual audit question. Every other shape pack
