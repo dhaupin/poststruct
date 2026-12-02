@@ -228,3 +228,9 @@ Every family project publishes to npm; the project's own surfaces did not always
 - **README fiction retired.** The packstruct pin read `1.0.0` in three places (the tree pins `1.1.3`), the pack ledger read 22 rows (it carries 24), and conformance read 8/8 (it honors 10/10). The spec reference is numberless now, so the pin is the only version.
 - **CI comment.** `test.yml`'s "EXACT pins" comment named eyestruct 1.0.0 / packstruct 1.0.0 / crashtest 1.1.0; it now names 1.3.2 / 1.1.3 / 1.4.0.
 - **Announcements verified.** The 1.3.1 post is the version on npm (published 2026-12-02), its index row is present, the page serves 200, and the sitemap lists it; the 1.2.0 and earlier posts are intact and indexed. No 1.3.0 post on purpose - that version was never published.
+
+### 2026-12-02 - session: the eyestruct 1.4.0 devDependency bump
+
+- **What moved.** `package.json` and `package-lock.json` carry `eyestruct 1.3.2 -> 1.4.0`; the `test.yml` pin comment follows. The eye packs and shape runs now exercise the session-canon cut.
+- **Why it is safe.** 1.4.0 is additive: the existing CLI surface, reason codes, MCP tools, and schemas keep their names and shapes, and old canon stays byte-identical unless a route opts into `overlay: clean`.
+- **Gates.** `npm run check` green (test, packs, conformance 10/10, docs, pins).
