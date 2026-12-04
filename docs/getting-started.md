@@ -8,7 +8,7 @@ last_modified_at: 2026-10-28
 nav_order: 2
 layout: default
 version: 0.9.0
-permalink: /getting-started
+permalink: getting-started
 ---
 
 # Getting started

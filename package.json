@@ -1,6 +1,6 @@
 {
   "name": "poststruct",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Audit what shipped. A zero-dependency CLI that walks baked HTML and verifies head, links, and site hygiene against a contract - FAIL findings exit non-zero so CI gates regressions.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
@@ -29,9 +29,17 @@
     "build:web": "npm run build --prefix web",
     "icons:adopt": "node scripts/adopt-icons.mjs",
     "lint:docs": "node scripts/check-docs-frontmatter.cjs && node scripts/check-docs-links.cjs && node scripts/check-docs-style.cjs && node scripts/check-fiction-signatures.cjs && node scripts/check-jekyll-filters.cjs && node scripts/check-language.cjs",
-    "lint:prestruct-pins": "node scripts/check-prestruct-pins.cjs"
+    "lint:prestruct-pins": "node scripts/check-prestruct-pins.cjs",
+    "sync": "coreforge sync",
+    "sync:check": "coreforge sync --check",
+    "build": "npm run build --prefix web",
+    "docs": "cd docs && bundle exec jekyll build",
+    "update": "coreforge update",
+    "update:check": "coreforge update --check",
+    "doctor": "coreforge doctor"
   },
   "devDependencies": {
+    "coreforge": "1.1.4",
     "crashtest": "1.4.0",
     "eyestruct": "1.4.0",
     "packstruct": "1.1.3"

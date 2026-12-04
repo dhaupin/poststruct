@@ -8,7 +8,7 @@ last_modified_at: 2026-10-29
 nav_order: 8
 layout: default
 version: 0.9.0
-permalink: /staging
+permalink: staging
 ---
 
 # Staging flow
