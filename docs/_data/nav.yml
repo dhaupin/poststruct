@@ -9,9 +9,9 @@
   - title: Overview
     url: /
   - title: CLI
-    url: /cli/
+    url: /cli
 
 - title: Reference
   items:
   - title: Release Posts
-    url: /discussions/
+    url: /discussions
