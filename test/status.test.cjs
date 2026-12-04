@@ -217,7 +217,7 @@ test('status: the served docs URL matches the docs page permalink', () => {
   const front = fs.readFileSync('docs/status.md', 'utf8')
   const permalink = front.match(/^permalink:\s*(\S+)\s*$/m)[1]
   const base = 'https://docs.creadev.org/poststruct'
-  const expected = permalink === '/' ? `${base}/` : `${base}${permalink}`
+  const expected = permalink === '/' ? `${base}/` : `${base}/${permalink}`
   const source = fs.readFileSync('web/scripts/build-status.mjs', 'utf8')
   const docs = source.match(/^const DOCS = '([^']+)'/m)[1]
   assert.equal(docs, expected, 'emitter docs URL must match the docs page permalink')

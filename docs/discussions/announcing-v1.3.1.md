@@ -1,6 +1,6 @@
 ---
 version: 1.3.1
-permalink: /discussions/announcing-v1.3.1/
+permalink: discussions/announcing-v1.3.1/
 layout: default
 title: Announcing v1.3.1
 nav_order: 25
