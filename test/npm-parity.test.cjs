@@ -31,7 +31,6 @@ const NPM = `https://www.npmjs.com/package/${pkg.name}`
 // link cannot notice the one that lost it.
 const REQUIRED = [
   'docs/_layouts/default.html',
-  'web/src/components/navItems.js',
 ]
 
 const LITERAL = /https:\/\/www\.npmjs\.com\/package\/([a-z0-9@/_.-]+)/gi

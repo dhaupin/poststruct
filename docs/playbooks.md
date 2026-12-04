@@ -8,7 +8,7 @@ last_modified_at: 2026-10-27
 nav_order: 6
 layout: default
 version: 0.9.0
-permalink: /playbooks
+permalink: playbooks
 ---
 
 # Playbooks
