@@ -39,7 +39,7 @@
     "doctor": "coreforge doctor"
   },
   "devDependencies": {
-    "coreforge": "1.1.5",
+    "coreforge": "1.1.6",
     "crashtest": "1.4.0",
     "eyestruct": "1.4.0",
     "packstruct": "1.1.4"
