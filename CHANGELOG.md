@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The language module reads the rendered body, not only the source.** Six new rules, each with a fixture that breaks it:
+  - `language/markup-leak` (FAIL) refuses template or comment syntax in rendered text: `-->`, `<!--`, `${`, `{{`/`}}`, `<%`/`%>`, `]]>`. This is the shape of the coreforge 1.2.0 leak, where a head comment injected before the first literal `</head>` closed the original early and spilled `by vite.config.js. Site-owned: ... -->` into the body. A metadata audit passes that page; a prose audit now fails it.
+  - `language/code-residue` (WARN) names a source filename, an npm command, `process.env`, a TODO, or an arrow function in a sentence.
+  - `language/repeated-word` (WARN) and `language/space-before-punct` (WARN) catch typos a reader stumbles on.
+  - `language/script-mismatch` (WARN) catches a Latin-script `lang` page carrying a run of Cyrillic, Hebrew, Arabic, CJK, or Hangul text (a paste, not a quotation).
+  - `language/straight-quote` is silent until `language.curlyQuotes: true`, because quote style is taste, and the config refuses a non-boolean value rather than reading `"true"` as armed.
+- **ERB is unreachable in HTML and markdown prose by construction.** `proseOf` strips `<[^>]+>` as a tag, so `<% erb %>` never reaches the rule there; it is caught in the plain-text and YAML/JSON profiles, and the test says so rather than pretending otherwise.
+
 ## [1.3.2] - 2026-12-04
 
 ### Changed

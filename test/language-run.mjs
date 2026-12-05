@@ -28,6 +28,75 @@ const treeWithText = (htmlProse, textFiles, language) => {
 }
 
 try {
+  // Markup that leaked into the rendered text FAILS. This is the receipt for
+  // the coreforge head-comment leak: vite injected a block before the first
+  // literal </head>, the block's own comment closed the original early, and the
+  // residue landed in the body where only a prose reader can see it.
+  {
+    const d = treeWithText('Fine prose. --> by vite.config.js. Site-owned.', {}, { textDirs: [] })
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    const leak = r.findings.filter((x) => x.id === 'language/markup-leak')
+    if (leak.length !== 1) fail(`a comment terminator in prose must FAIL markup-leak, got ${leak.length}`)
+    if (leak[0].level !== 'fail') fail('markup-leak must be a FAIL')
+    if (!leak[0].snippet || !leak[0].count) fail('markup-leak must carry count + snippet')
+  }
+  // The other strong markers fail too: a template placeholder, a mustache, and
+  // an ERB tag. ERB is asserted on a plain-text document: in HTML and markdown
+  // proseOf strips `<% erb %>` as a tag, so the rule can only see it where no
+  // tag stripper runs - which is exactly why it is still worth keeping.
+  {
+    const d = treeWithText('Hello ${name} and {{ token }}.', {}, { textDirs: ['src'] })
+    write(d, 'src/note.txt', 'Leaked: <% erb %> and ]]> here.\n')
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    const leaks = r.findings.filter((x) => x.id === 'language/markup-leak')
+    if (leaks.length !== 4) fail(`placeholder, mustache, ERB and CDATA must each FAIL markup-leak, got ${leaks.length}`)
+  }
+  // A real tag in the body is NOT a leak: proseOf strips tags, so a page that
+  // renders markup normally stays silent (the style guide depends on this).
+  {
+    const d = tmp()
+    write(d, 'dist/index.html', HTML('A sentence with <code>.field</code> and <strong>weight</strong>.'))
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    if (ids(r, 'fail').includes('language/markup-leak')) fail('rendered tags must not read as leaks')
+  }
+  // Code residue WARNs (a page about code may name a file; a marketing page may
+  // not), and the level is tunable through the checks map.
+  {
+    const d = treeWithText('Run npm run build to refresh site.config.js.', {}, { textDirs: [] })
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    const res = r.findings.filter((x) => x.id === 'language/code-residue')
+    if (res.length !== 2) fail(`npm command + source filename must each WARN code-residue, got ${res.length}`)
+    if (!res.every((x) => x.level === 'warn')) fail('code-residue must warn, not fail')
+  }
+  // Punctuation: a repeated word and a space before punctuation both warn.
+  {
+    const d = treeWithText('The the same word twice , and a space before a comma.', {}, { textDirs: [] })
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    if (!ids(r, 'warn').includes('language/repeated-word')) fail('a repeated word must warn')
+    if (!ids(r, 'warn').includes('language/space-before-punct')) fail('a space before punctuation must warn')
+  }
+  // Script against the declared lang: a Latin-script page carrying a run of
+  // Cyrillic warns; the same run on a ru page is silent.
+  {
+    const d = tmp()
+    write(d, 'dist/index.html', HTML('\u041f\u0440\u0438\u0432\u0435\u0442 \u043c\u0438\u0440 \u044d\u0442\u043e \u0442\u0435\u0441\u0442 \u0442\u0435\u043a\u0441\u0442'))
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    if (!ids(r, 'warn').includes('language/script-mismatch')) fail('non-Latin text on a lang="en" page must warn')
+    const d2 = tmp()
+    write(d2, 'dist/index.html', HTML('\u041f\u0440\u0438\u0432\u0435\u0442 \u043c\u0438\u0440 \u044d\u0442\u043e \u0442\u0435\u0441\u0442 \u0442\u0435\u043a\u0441\u0442').replace('lang="en"', 'lang="ru"'))
+    const r2 = await runAudit(join(d2, 'dist'), { module: 'language', cwd: d2 })
+    if (ids(r2, 'warn').includes('language/script-mismatch')) fail('a ru page must not warn script-mismatch')
+  }
+  // Straight quotes are taste, so they are silent until the config opts in.
+  {
+    const d = treeWithText("A straight quote isn't a defect by default.", {}, { textDirs: [] })
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    if (ids(r, 'warn').includes('language/straight-quote')) fail('straight quotes must be silent until opted in')
+    const d2 = treeWithText("A straight quote isn't a defect when opted in.", {}, { textDirs: [], curlyQuotes: true })
+    const r2 = await runAudit(join(d2, 'dist'), { module: 'language', cwd: d2 })
+    if (!ids(r2, 'warn').includes('language/straight-quote')) fail('curlyQuotes: true must arm straight-quote')
+  }
+
   // Clean prose is silent on every language check.
   {
     const d = treeWithText('Plain declarative sentences only here.', { 'src/note.md': 'A plain note with no tells.\n' }, { textDirs: ['src'] })
@@ -123,7 +192,7 @@ try {
     if (JSON.stringify(a.findings) !== JSON.stringify(b.findings)) fail('two runs must be byte-identical (determinism)')
   }
 
-  console.log('language self-test: text profile (md/yaml/json/txt/html) + dashes + cliche + banned + lorem + whitespace + frontmatter + determinism - PASS')
+  console.log('language self-test: text profile (md/yaml/json/txt/html) + dashes + cliche + banned + lorem + whitespace + frontmatter + markup-leak + code-residue + repeated-word + space-before-punct + script-mismatch + straight-quote + determinism - PASS')
 } finally {
   for (const d of dirs) rmSync(d, { recursive: true, force: true })
 }

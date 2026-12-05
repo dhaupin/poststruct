@@ -24,6 +24,28 @@
 //   language/lorem                 lorem ipsum filler in shipped prose. FAIL.
 //   language/whitespace            a non-breaking space, zero-width character,
 //                                  or a run of 3+ spaces inside a line. WARN.
+//   language/markup-leak           template or comment syntax that survived
+//                                  into the rendered text (--> , <!-- , ${ , {{ ,
+//                                  <% , ]]>). FAIL: no writer types those, so
+//                                  they are a renderer leak, not writing. This
+//                                  is the class that ships a head comment into
+//                                  the body of every page.
+//   language/code-residue          a source filename, an npm command, a
+//                                  process.env reference, an arrow function, or
+//                                  a TODO in prose. WARN: a page about code may
+//                                  legitimately name these, a marketing page
+//                                  may not.
+//   language/repeated-word         the same word twice in a row ("the the").
+//                                  WARN.
+//   language/space-before-punct    a space before a comma, semicolon, colon, or
+//                                  sentence end. WARN.
+//   language/script-mismatch       a page declaring a Latin-script lang while
+//                                  carrying a run of Cyrillic, Hebrew, Arabic,
+//                                  CJK, or Hangul text. WARN: usually a paste.
+//   language/straight-quote        an ASCII quote in prose. Silent until the
+//                                  config opts in (language.curlyQuotes: true),
+//                                  because which quote a house voice wants is
+//                                  taste, not physics.
 //   language/frontmatter-unparsed  a leading '---' with no closing '---', so
 //                                  the frontmatter is malformed and the whole
 //                                  file would be misread. FAIL.
@@ -68,6 +90,37 @@ const WHITESPACE = [
   [/\u00a0/, 'non-breaking space'],
   [/[\u200b\u200c\u200d\ufeff]/, 'zero-width character'],
 ]
+
+// Markup that survived into rendered prose. The strong markers FAIL: nobody
+// writes a comment terminator or a template placeholder in a sentence, so a
+// hit is a renderer leak (a head comment injected past </head>, an unrendered
+// mustache, a template tag). This is the class a source-only gate cannot see.
+const LEAK = [
+  [/-->/, 'a comment terminator'],
+  [/<!--/, 'a comment opener'],
+  [/\$\{/, 'a template placeholder'],
+  [/\{\{|\}\}/, 'a mustache placeholder'],
+  [/<%|%>/, 'an ERB tag'],
+  [/\]\]>/, 'a CDATA terminator'],
+]
+// Code residue: a renderer that failed to wrap a filename or a command. WARN,
+// because a page ABOUT code may name these on purpose.
+const RESIDUE = [
+  [/\b[\w-]+\.(?:js|mjs|cjs|ts|tsx|jsx|json|css|yml|yaml|html)\b/, 'a source filename'],
+  [/\bnpm (?:run|install|ci)\b/, 'an npm command'],
+  [/\bprocess\.env\b/, 'a process.env reference'],
+  [/\b(?:TODO|FIXME)\b/, 'a TODO marker'],
+  [/=>/, 'an arrow function'],
+]
+// The same word twice in a row. Prose-level, not a token-level, rule: "the the"
+// is a typo a reader stumbles on.
+const REPEATED = /\b([A-Za-z]{3,})\s+\1\b/gi
+// A space where no space belongs.
+const SPACE_BEFORE_PUNCT = /[ \t]+[,;:!?](?![.])|[ \t]+\.(?:\s|$)/
+// Scripts outside Latin: a page that declares a Latin-script lang and carries a
+// run of these is a copy-paste accident, not a quotation.
+const NON_LATIN = /[\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/g
+const LATIN_LANG = /^(?:en|fr|de|es|it|pt|nl|sv|da|nb|no|fi|is|pl|cs|sk|hu|ro|tr|vi|id|ms|tl|sw|af|hr|sl|et|lv|lt|ga|cy|eu|ca|gl)(?:-|$)/i
 
 const snippet = (s, index, len) => {
   const from = Math.max(0, index - 20)
@@ -149,6 +202,43 @@ export function auditLanguage(docs, f, opts = {}) {
       const { n, first } = countMatches(prose, re)
       if (!n) continue
       f.warn(page, 'language/whitespace', `${n} ${label}${n > 1 ? 's' : ''}`, { count: n, snippet: snippet(prose, first.index, first.len) })
+    }
+
+    // Markup that leaked into the text. The highest-value rule in this module
+    // for a prerendered tree: the prose view has already stripped real tags and
+    // comments, so anything left is a renderer that lost track of where the
+    // markup ended.
+    for (const [re, label] of LEAK) {
+      const { n, first } = countMatches(prose, re)
+      if (!n) continue
+      f.fail(page, 'language/markup-leak', `${n} leaked ${label}${n > 1 ? 's' : ''} in rendered text`, { count: n, snippet: snippet(prose, first.index, first.len) })
+    }
+
+    // Code residue: a filename or a command in a sentence.
+    for (const [re, label] of RESIDUE) {
+      const { n, first } = countMatches(prose, re)
+      if (!n) continue
+      f.warn(page, 'language/code-residue', `${n} ${label}${n > 1 ? 's' : ''} in prose (wrap it in <code> or drop it)`, { count: n, snippet: snippet(prose, first.index, first.len) })
+    }
+
+    // Punctuation and rhythm.
+    const rep = countMatches(prose, REPEATED)
+    if (rep.n) f.warn(page, 'language/repeated-word', `${rep.n} repeated word${rep.n > 1 ? 's' : ''} in prose`, { count: rep.n, snippet: snippet(prose, rep.first.index, rep.first.len) })
+    const sp = countMatches(prose, SPACE_BEFORE_PUNCT)
+    if (sp.n) f.warn(page, 'language/space-before-punct', `${sp.n} space${sp.n > 1 ? 's' : ''} before punctuation`, { count: sp.n, snippet: snippet(prose, sp.first.index, sp.first.len) })
+    if (cfg.curlyQuotes === true) {
+      const q = countMatches(prose, /['"]/)
+      if (q.n) f.warn(page, 'language/straight-quote', `${q.n} straight quote${q.n > 1 ? 's' : ''} in prose (the house voice wants curly)`, { count: q.n, snippet: snippet(prose, q.first.index, q.first.len) })
+    }
+
+    // Script against the declared language: a Latin-script lang carrying a run
+    // of another script is a paste, not a quotation.
+    if (doc.kind === 'html') {
+      const lang = (raw.match(/<html[^>]*\blang=["']([^"']+)["']/i) || [])[1] || ''
+      if (lang && LATIN_LANG.test(lang)) {
+        const nl = countMatches(prose, NON_LATIN)
+        if (nl.n >= 12) f.warn(page, 'language/script-mismatch', `${nl.n} characters in a non-Latin script on a lang="${lang}" page`, { count: nl.n, snippet: snippet(prose, nl.first.index, nl.first.len) })
+      }
     }
   }
 }
