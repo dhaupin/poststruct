@@ -4,7 +4,7 @@ layout: default
 title: Announcing poststruct v1.3.2
 description: poststruct v1.3.2 - the coreforge 1.1.4 shell adoption. One identity file, the shell surfaces, baseurl-relative docs permalinks.
 version: 1.3.2
-nav_order: 1
+nav_order: 2
 ---
 
 # Announcing poststruct v1.3.2
