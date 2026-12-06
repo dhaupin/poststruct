@@ -86,6 +86,9 @@ export function splitFrontmatter(raw) {
 // module consumes: markdown body (code stripped), YAML values, JSON string
 // values, plain text, or HTML with tags and code elements removed. Code is
 // literal data, not prose, the same posture the repo's own gates take.
+// Elements that render a break. Everything else is inline and renders nothing.
+const HTML_BLOCK = 'address|article|aside|blockquote|br|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul'
+
 export function proseOf(kind, raw) {
   if (kind === 'md') {
     const { body } = splitFrontmatter(raw)
@@ -105,9 +108,18 @@ export function proseOf(kind, raw) {
   }
   if (kind === 'html') {
     return raw
-      .replace(/<(script|style|pre|code)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<[^>]+>/g, ' ')
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+      // Code is visible text, so it keeps its place in the sentence: dropping it
+      // whole would join the punctuation on either side ("emphasis, , K").
+      .replace(/<(pre|code)\b[^>]*>[\s\S]*?<\/\1>/gi, 'x')
+      // A comment renders as nothing, and React's `<!-- -->` text separator is a
+      // comment: both must leave no gap, or `file<!-- -->.` reads as `file .`.
+      .replace(/<!--[\s\S]*?-->/g, '')
+      // Block boundaries render as a break; inline tags render as nothing. A
+      // blanket space for every tag invents a gap at `</span>,` and every
+      // prerendered page then looks like it has a typo.
+      .replace(new RegExp(`<\\/?(?:${HTML_BLOCK})\\b[^>]*>`, 'gi'), '\n')
+      .replace(/<[^>]+>/g, '')
       // Rendered HTML collapses whitespace, so the runs left by tag removal are
       // an extraction artifact, not a prose signal. Collapse them.
       .replace(/[ \t]{2,}/g, ' ')

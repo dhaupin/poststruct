@@ -184,6 +184,43 @@ try {
     if (rg.findings.some((x) => x.id === 'language/frontmatter-unparsed')) fail('a well-formed frontmatter block must not FAIL')
   }
 
+  // Extraction must not invent the defects it looks for. The flagship dogfood
+  // (a prerendered React site) reported six "spaces before punctuation" that
+  // were all markup: `</span>,` and React's `<!-- -->` separator both read as a
+  // gap once every tag became a space. Block boundaries are breaks, inline tags
+  // and comments render as nothing.
+  {
+    const d = tmp()
+    write(d, 'dist/index.html', HTML('<span>one nav vocabulary</span>, plus a file<!-- -->.'))
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    const sp = r.findings.filter((x) => x.id === 'language/space-before-punct')
+    if (sp.length) fail(`inline tags and React separators must not read as spaces, got ${sp[0].snippet}`)
+  }
+  // A real typo in the source prose still fires, so the quiet above is the
+  // extraction being honest and not the rule being asleep.
+  {
+    const d = tmp()
+    write(d, 'dist/index.html', HTML('one nav vocabulary , plus'))
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    if (!r.findings.some((x) => x.id === 'language/space-before-punct')) fail('a real space before a comma must still fire')
+  }
+  // Chrome is not prose: the same word in two blocks (an h1 and the nav link
+  // naming it) is not a stutter, and a hyphenated compound is one token.
+  {
+    const d = tmp()
+    write(d, 'dist/index.html', HTML('fine').replace('<h1>Fixture</h1>', '<h1>Privacy</h1><nav><a href="/p">Privacy</a></nav>').replace('</p></main>', '</p><p>ink ink-soft</p></main>'))
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    const rep = r.findings.filter((x) => x.id === 'language/repeated-word')
+    if (rep.length) fail(`a block break or a hyphenated compound must not read as a repeated word, got ${rep[0].snippet}`)
+  }
+  // The stutter the rule exists for still fires.
+  {
+    const d = tmp()
+    write(d, 'dist/index.html', HTML('the the table'))
+    const r = await runAudit(join(d, 'dist'), { module: 'language', cwd: d })
+    if (!r.findings.some((x) => x.id === 'language/repeated-word')) fail('the same word twice on one line must fire')
+  }
+
   // Determinism (issue#7 req 5): two runs, identical findings and order.
   {
     const d = treeWithText('We delve\u2014here.', { 'src/z.md': 'A tapestry\u2013note.\n', 'src/a.md': 'Lorem ipsum.\n' }, { textDirs: ['src'] })
@@ -192,7 +229,7 @@ try {
     if (JSON.stringify(a.findings) !== JSON.stringify(b.findings)) fail('two runs must be byte-identical (determinism)')
   }
 
-  console.log('language self-test: text profile (md/yaml/json/txt/html) + dashes + cliche + banned + lorem + whitespace + frontmatter + markup-leak + code-residue + repeated-word + space-before-punct + script-mismatch + straight-quote + determinism - PASS')
+  console.log('language self-test: text profile (md/yaml/json/txt/html) + dashes + cliche + banned + lorem + whitespace + frontmatter + markup-leak + code-residue + repeated-word + space-before-punct + extraction-honesty + script-mismatch + straight-quote + determinism - PASS')
 } finally {
   for (const d of dirs) rmSync(d, { recursive: true, force: true })
 }

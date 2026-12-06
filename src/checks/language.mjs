@@ -114,7 +114,9 @@ const RESIDUE = [
 ]
 // The same word twice in a row. Prose-level, not a token-level, rule: "the the"
 // is a typo a reader stumbles on.
-const REPEATED = /\b([A-Za-z]{3,})\s+\1\b/gi
+// Same line, same word: a break between two blocks is chrome, and a
+// hyphenated compound (`ink ink-soft`) is one token, not a stutter.
+const REPEATED = /\b([A-Za-z]{3,})[ \t]+\1(?![\w-])/gi
 // A space where no space belongs.
 const SPACE_BEFORE_PUNCT = /[ \t]+[,;:!?](?![.])|[ \t]+\.(?:\s|$)/
 // Scripts outside Latin: a page that declares a Latin-script lang and carries a

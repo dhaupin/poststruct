@@ -26,7 +26,7 @@ export default {
   // --- identity -----------------------------------------------------------
   name: 'poststruct',
   wordmark: { accent: 'post', rest: 'struct' },
-  badge: 'v1.4.0',
+  badge: 'v1.4.1',
   tagline: 'Audit what shipped. A zero-dependency CLI that verifies the baked HTML against a head/site contract - FAIL findings exit non-zero so CI gates regressions.',
   description:
     'Audit what shipped - check catalog, packs, and usage for the poststruct auditor.',

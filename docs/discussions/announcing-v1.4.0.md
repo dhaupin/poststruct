@@ -4,7 +4,7 @@ layout: default
 title: Announcing poststruct v1.4.0
 description: poststruct v1.4.0 reads the rendered body, so a leak a metadata audit passes is now a failure. The prose pack ships with it.
 version: 1.4.0
-nav_order: 1
+nav_order: 2
 ---
 
 # Announcing poststruct v1.4.0

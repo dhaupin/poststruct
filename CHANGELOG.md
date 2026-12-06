@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-06
+
+### Fixed
+
+#### The extractor no longer invents the defects it looks for
+
+The flagship dogfood caught this within minutes of 1.4.0. A prerendered React page reported six spaces before punctuation, and all six were markup: every tag became a space, so `</span>,` read as a gap before the comma, and React's `<!-- -->` text separator read as one in `file<!-- -->.`. A nav link and the `h1` that names the same page read as a repeated word, and `ink ink-soft` read as one too.
+
+HTML extraction now maps a block boundary to a break, an inline tag and a comment to nothing, and a `code` element to a single token so the punctuation around it keeps its place. `language/repeated-word` compares within a line and refuses a hyphenated compound. Four fixtures pin the quiet cases, and two pin the real ones: a genuine space before a comma and a genuine stutter still fire.
+
 ## [1.4.0] - 2026-12-06
 
 ### Added
