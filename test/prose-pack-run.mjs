@@ -36,6 +36,12 @@ try {
     const r = await runAudit(join(d, 'dist'), { cwd: d })
     if (!ids(r, 'fail').includes('prose/no-emoji')) fail('an emoji must FAIL prose/no-emoji')
   }
+  // A text-presentation symbol is not an emoji: (c) and (r) stay silent.
+  {
+    const d = tree('Copyright \u00a9 2026 Example. Registered \u00ae mark.')
+    const r = await runAudit(join(d, 'dist'), { cwd: d })
+    if (ids(r, 'fail').includes('prose/no-emoji')) fail('(c) and (r) must not read as emoji')
+  }
   // The extended cliche lexicon WARNs.
   {
     const d = tree('Our seamless platform will leverage your data.')

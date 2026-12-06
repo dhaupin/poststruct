@@ -30,7 +30,10 @@
 export const slug = 'prose'
 export const PKG = 'packs/public/prose'
 
-const EMOJI = /\p{Extended_Pictographic}/u
+// Emoji_Presentation, not Extended_Pictographic: the latter also carries the
+// text-presentation symbols (©, ®, ™), and a copyright sign in a footer is not
+// an emoji. A character that defaults to emoji rendering is the honest signal.
+const EMOJI = /\p{Emoji_Presentation}/u
 
 const CLICHES = [
   [/\bseamless(?:ly)?\b/i, 'seamless'],

@@ -106,11 +106,11 @@ const LEAK = [
 // Code residue: a renderer that failed to wrap a filename or a command. WARN,
 // because a page ABOUT code may name these on purpose.
 const RESIDUE = [
-  [/\b[\w-]+\.(?:js|mjs|cjs|ts|tsx|jsx|json|css|yml|yaml|html)\b/, 'a source filename'],
-  [/\bnpm (?:run|install|ci)\b/, 'an npm command'],
+  [/\b[\w-]+\.(?:js|mjs|cjs|ts|tsx|jsx|json|css|yml|yaml|html)\b/, 'source filename'],
+  [/\bnpm (?:run|install|ci)\b/, 'npm command'],
   [/\bprocess\.env\b/, 'a process.env reference'],
   [/\b(?:TODO|FIXME)\b/, 'a TODO marker'],
-  [/=>/, 'an arrow function'],
+  [/=>/, 'arrow function'],
 ]
 // The same word twice in a row. Prose-level, not a token-level, rule: "the the"
 // is a typo a reader stumbles on.
