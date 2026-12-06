@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+### Added: the `prose` pack, the default voice
+
+`packs/public/prose` is the pack a site arms on day one: `prose/no-emoji` (FAIL), `prose/ai-cliche` (an extended model-tell lexicon), `prose/shout-caps` (three caps words in a row, or `!!`), `prose/straight-quotes` (double quotes only; apostrophes are left alone), and `prose/filler-word` (a counted intensifier ledger). Core keeps the physics; the pack keeps the taste. Every id is namespaced, so a config `checks` entry demotes or promotes one rule without forking the pack. `test/prose-pack-run.mjs` arms it through a real config over a real temp tree and proves each rule fires, stays quiet, and is tunable.
+
+
 - **The language module reads the rendered body, not only the source.** Six new rules, each with a fixture that breaks it:
   - `language/markup-leak` (FAIL) refuses template or comment syntax in rendered text: `-->`, `<!--`, `${`, `{{`/`}}`, `<%`/`%>`, `]]>`. This is the shape of the coreforge 1.2.0 leak, where a head comment injected before the first literal `</head>` closed the original early and spilled `by vite.config.js. Site-owned: ... -->` into the body. A metadata audit passes that page; a prose audit now fails it.
   - `language/code-residue` (WARN) names a source filename, an npm command, `process.env`, a TODO, or an arrow function in a sentence.

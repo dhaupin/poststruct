@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "name": "prose",
+  "description": "The default prose voice: no emoji in shipped text, an extended AI-cliche lexicon, no shouting caps, no straight double quotes, and a filler-word ledger. Mechanical rules only, so the pack is portable; a site that disagrees can demote any check through the config `checks` map.",
+  "version": "1.0.0",
+  "entry": "index.mjs",
+  "implements": "packstruct@1"
+}
