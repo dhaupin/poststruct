@@ -32,6 +32,24 @@ No. We are based in NW Pennsylvania and work with clients worldwide.
 
 `No` denies the whole question, then `NW Pennsylvania` seems to revoke the denial. The fix joins the verdict to its subject, so the answer leads with the fact instead of the echo: `No, we work with clients worldwide.` A comma-joined verdict never fires, and neither does a bare verdict whose next sentence moves on to new terms. The check is WARN by default; a project that wants it to gate promotes it through config (`checks: { "voice-negative-echo/negative-echo": "fail" }`), which is the same override surface every built-in check uses. It reads the baked prose and any configured `language.textDirs`, so the same copy is graded whether it ships as HTML or as source.
 
+### `prose` - the default prose voice
+
+The pack a site arms on day one. Five mechanical rules over the rendered prose, each one a taste call a site usually wants to keep:
+
+| check | level | what it refuses |
+| --- | --- | --- |
+| `prose/no-emoji` | FAIL | an emoji or pictograph in shipped text. The reader's OS decides what it looks like, so a page that ships one ships a font dependency |
+| `prose/ai-cliche` | WARN | an extended lexicon of model tells: seamless, leverage, state of the art, dive into, move the needle, circle back, and friends |
+| `prose/shout-caps` | WARN | three or more ALL-CAPS words in a row, or a run of exclamation marks. Two adjacent acronyms ("JSON API") are a sentence, not a shout |
+| `prose/straight-quotes` | WARN | a straight double quote in prose. Apostrophes are left alone, because most sites type them straight |
+| `prose/filler-word` | WARN | very, really, just, basically, literally, and the rest of the intensifier ledger, counted per document |
+
+Core keeps the physics (dashes, lorem, invisible characters, leaked markup); this pack keeps the taste. Every finding is namespaced, so a project that disagrees demotes one rule without forking the pack:
+
+```json
+{ "packs": ["./packs/public/prose"], "checks": { "prose/no-emoji": "warn" } }
+```
+
 Arm it like any pack:
 
 ```json

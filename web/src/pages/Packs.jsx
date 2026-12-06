@@ -16,7 +16,7 @@ export default function Packs() {
     path: '/packs',
     title: 'Packs | poststruct',
     description:
-      'The check-profile pack catalog: eleven SPEC v1 packs that verify baked sites against their build shape, each with a permanent negative test - good bake clean, every bad bake hits exactly its expected id.',
+      'The check-profile pack catalog: twelve SPEC v1 packs that verify baked sites against their build shape, each with a permanent negative test - good bake clean, every bad bake hits exactly its expected id.',
   })
   return (
     <>
@@ -45,7 +45,7 @@ export default function Packs() {
         <div className="wrap">
           <h2>The packs, live</h2>
           <p className="sub">
-            Eleven SPEC v1 check-profile packs under <code>packs/public/</code>,
+            Twelve SPEC v1 check-profile packs under <code>packs/public/</code>,
             each a declarative verifier over files on disk. Lint the manifest
             grammar with <code>npx packstruct lint packs/</code>; run a pack
             through the audit lane with <code>poststruct lint-packs --deep</code>.
@@ -56,6 +56,14 @@ export default function Packs() {
                 <tr><th>pack</th><th>what it verifies</th><th>verdict</th></tr>
               </thead>
               <tbody>
+                <tr>
+                  <td className="mod">prose</td>
+                  <td><span className="what">the default prose voice</span>
+                  <div className="why">no emoji in shipped text, an extended
+                  AI-cliche lexicon, no caps shout, no straight double quotes,
+                  and a filler-word ledger - each rule demotable through config</div></td>
+                  <td><span className="passed">PASS</span></td>
+                </tr>
                 <tr>
                   <td className="mod">eyes-reference</td>
                   <td><span className="what">the eye companion</span>

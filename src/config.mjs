@@ -86,6 +86,11 @@ function normalize(raw, source) {
       Object.values(lang.dashClasses).some((src) => typeof src !== 'string')
     if (bad) throw new Error(`${source}: language.dashClasses must be an object of { "<class name>": "<regex source>" } (or null)`)
   }
+  // A boolean, and only a boolean: `curlyQuotes: "true"` would read as truthy
+  // and silently arm a rule the config author did not mean to arm.
+  if (lang.curlyQuotes !== undefined && typeof lang.curlyQuotes !== 'boolean') {
+    throw new Error(`${source}: language.curlyQuotes must be a boolean`)
+  }
   if (raw.packs !== undefined && (!Array.isArray(raw.packs) || raw.packs.some((p) => typeof p !== 'string' || !p))) {
     throw new Error(`${source}: packs must be an array of local paths or npm names`)
   }
@@ -111,6 +116,7 @@ function normalize(raw, source) {
       textDirs: lang.textDirs || [],
       dashClasses: lang.dashClasses || null,
       bannedTerms: lang.bannedTerms || [],
+      curlyQuotes: lang.curlyQuotes === true,
     },
     // The frontmatter module's rules (per-file glob -> required keys + types).
     // Shape-validated here; the key/type vocabulary is validated in the module
