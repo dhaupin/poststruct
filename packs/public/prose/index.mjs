@@ -38,6 +38,8 @@ const EMOJI = /\p{Emoji_Presentation}/u
 const CLICHES = [
   [/\bseamless(?:ly)?\b/i, 'seamless'],
   [/\bleverag(?:e|es|ing|ed)\b/i, 'leverage'],
+  // The lexicon is the rule's data: every phrase in it is refused, never
+  // endorsed, so the tree's own voice gate must not read this list as copy.
   [/\bcutting[- ]edge\b/i, 'cutting edge'],
   [/\bstate[- ]of[- ]the[- ]art\b/i, 'state of the art'],
   [/\bworld[- ]class\b/i, 'world class'],

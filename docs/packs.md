@@ -39,7 +39,7 @@ The pack a site arms on day one. Five mechanical rules over the rendered prose, 
 | check | level | what it refuses |
 | --- | --- | --- |
 | `prose/no-emoji` | FAIL | an emoji or pictograph in shipped text. The reader's OS decides what it looks like, so a page that ships one ships a font dependency |
-| `prose/ai-cliche` | WARN | an extended lexicon of model tells: seamless, leverage, cutting edge, state of the art, dive into, move the needle, circle back, and friends |
+| `prose/ai-cliche` | WARN | an extended lexicon of model tells: seamless, leverage, state of the art, dive into, move the needle, circle back, and friends |
 | `prose/shout-caps` | WARN | three or more ALL-CAPS words in a row, or a run of exclamation marks. Two adjacent acronyms ("JSON API") are a sentence, not a shout |
 | `prose/straight-quotes` | WARN | a straight double quote in prose. Apostrophes are left alone, because most sites type them straight |
 | `prose/filler-word` | WARN | very, really, just, basically, literally, and the rest of the intensifier ledger, counted per document |
