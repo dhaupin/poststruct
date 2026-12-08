@@ -239,3 +239,11 @@ Every family project publishes to npm; the project's own surfaces did not always
 
 - `AGENTS.md` carries the Agent time policy (railyard#125) near the top, before the relationship rules. Prose policy, not a battery check.
 - Gates: `npm run check` green.
+
+### 2026-12-08 - v1.5.0: the budget that makes the voice gate
+
+- **`--max-warnings <n>`.** The prose pack reports at `warn` so a first run produces a backlog instead of a red build; nothing could then hold the backlog at zero, because the exit code only answered to FAILs. The flag makes the warn count part of the contract (exit 1 over budget, the refusal naming both numbers), defaults to unlimited, and never rescues a FAIL. `--json` gained `ok` and `maxWarnings`.
+- **The dogfood is the proof.** `npm run dogfood` audits `web/dist` with the prose pack armed at zero, and the test lane runs it on every PR. First run on our own site: sixteen warnings, no fails - seven `actually`, one `just`, a source filename, a bare `npm install`, two short descriptions, og:image without dims, no skip link. All fixed in the release.
+- **Finding: a stale CDN edge can red the release lane.** v1.5.0 published at 17:31:25 and `release` still failed five minutes later: the edge served the 404 it cached during propagation while the packument already named the version, and the same URL with `?cb=` returned 200 immediately. The attach step now falls back to `dist.tarball` with a cache-buster and checks `dist.integrity` before attaching. Proven byte-identical afterwards: npm pack, GH release asset, and the packument all agree on `sha256 33ddf77...` / `sha512 mtaMxZ...`.
+- **Finding: the docs lane caught drift the local gate cannot.** `npm run check` passed while `docs/_config.yml` had drifted from `site.config.js`; only the docs lane's `sync:check` sees it. Regenerated in `7719f9d`.
+- Gates: `npm run check` green (test spine, packs, conformance, docs, pins); `npm test` green.
