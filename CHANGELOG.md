@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+#### The release lane survives a stale CDN edge
+
+The v1.5.0 cut published cleanly and then failed twice downstream: `release` could not attach the served tarball, and `verify` judged the missing asset. The cause was not npm - the packument named 1.5.0 within a minute, and the tarball URL returned 200 the moment a cache-busting query was added. The CDN edge had cached the 404 it saw during propagation, and the lane's 60-attempt poll spent five minutes asking the same cached URL.
+
+`attach the served tarball` now falls back to the packument's own `dist.tarball` with a cache-buster when `npm pack` fails, and attaches the result only if its sha512 matches `dist.integrity`. The asset stays byte-identical to what npm serves - the integrity check is the guarantee, not the transport - and a stale edge no longer costs a red release.
+
 ## [1.5.0] - 2026-12-08
 
 ### Added

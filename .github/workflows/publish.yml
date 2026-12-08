@@ -166,12 +166,29 @@ jobs:
           # The registry read replica can lag the publish by seconds; poll
           # (bounded) instead of racing it (the crashtest 1.2.0 cut read
           # ETARGET: no matching version right after publish).
+          #
+          # A stale CDN edge is the other failure, and it does not clear in
+          # five minutes: the v1.5.0 cut polled all 60 attempts against a cached
+          # 404 while the packument already named the version and the same
+          # tarball fetched with a cache-busting query returned 200. So when
+          # npm pack fails, fetch the packument's own tarball URL with a
+          # cache-buster and attach it only if its sha512 matches
+          # dist.integrity - the same bytes the registry serves, without
+          # waiting for the edge to forget a miss.
+          DEST="$RUNNER_TEMP/poststruct-$BLOCK_VERSION.tgz"
+          URL=$(npm view "poststruct@$BLOCK_VERSION" dist.tarball 2>/dev/null || true)
+          WANT=$(npm view "poststruct@$BLOCK_VERSION" dist.integrity 2>/dev/null || true)
           for i in $(seq 1 60); do
             if npm pack "poststruct@$BLOCK_VERSION" --pack-destination "$RUNNER_TEMP" > /dev/null 2>&1; then break; fi
+            if [ -n "$URL" ] && [ -n "$WANT" ] && curl -fsS --max-time 120 "$URL?cb=$i-$RANDOM" -o "$DEST"; then
+              GOT=$(node -e "const c=require('node:crypto'),f=require('node:fs');process.stdout.write('sha512-'+c.createHash('sha512').update(f.readFileSync(process.argv[1])).digest('base64'))" "$DEST")
+              if [ "$GOT" = "$WANT" ]; then echo "cache-busted fetch of $URL matched dist.integrity"; break; fi
+              echo "integrity mismatch on the cache-busted fetch (attempt $i); discarding"; rm -f "$DEST"
+            fi
             if [ "$i" = "60" ]; then echo "the registry never served poststruct@$BLOCK_VERSION (60 attempts)"; exit 1; fi
             echo "waiting for poststruct@$BLOCK_VERSION on the registry (attempt $i/60)"; sleep 5
           done
-          gh release upload "$BLOCK_TAG" "$RUNNER_TEMP/poststruct-$BLOCK_VERSION.tgz" --clobber
+          gh release upload "$BLOCK_TAG" "$DEST" --clobber
 
   # The verify leg judges what the registry and GitHub actually serve, so it
   # must wait for release to cut the object and attach the tarball - a bare
