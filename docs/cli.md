@@ -4,7 +4,7 @@ description: "The poststruct command surface: the audit verb, the lint-packs ver
 author: "Creadev.org"
 lang: "en"
 date: 2026-10-28
-last_modified_at: 2026-10-28
+last_modified_at: 2026-12-08
 nav_order: 4
 layout: default
 version: 0.9.0
@@ -29,6 +29,7 @@ Walks `dir` (default: `dist`) and audits every baked HTML page it finds.
 | `--external-retries <n>` | retries for transient failures only: transport errors, 5xx, 429 (default 2) |
 | `--external-timeout <ms>` | per-URL timeout (default 10000) |
 | `--external-allow-private` | opt OUT of the SSRF guard: probe hosts that resolve to a private/loopback/link-local address (default: refused) |
+| `--max-warnings <n>` | the CI budget: exit 1 when more than `n` findings are warns (default: unlimited, so a first run reports instead of refusing) |
 
 ### The external lane
 
@@ -101,18 +102,22 @@ The pack lint lane as a discoverable verb: it runs packstruct over the repo's ow
 
 | Exit | Meaning |
 |---|---|
-| `0` | clean, or warnings only |
-| `1` | at least one FAIL finding (or the lint lane's own pass-through) |
+| `0` | clean, or warnings only inside the `--max-warnings` budget |
+| `1` | at least one FAIL finding, or more warns than `--max-warnings` allows (or the lint lane's own pass-through) |
 | `2` | usage or environment error: no directory to walk, a bad flag value, or packstruct missing |
+
+The budget is how a tree turns the voice half into a gate. A pack ships its taste rules at `warn` so the first run reports the backlog instead of refusing the build; once the backlog is zero, `--max-warnings 0` holds it there. The budget never rescues a FAIL: a tree with one fail exits 1 whatever the budget says.
 
 ## Findings schema
 
-`--json` output is a stable schema (`schema: 1`). Fields are additive first: new finding ids may appear, existing ids never change meaning.
+`--json` output is a stable schema (`schema: 1`). Fields are additive first: new finding ids may appear, existing ids never change meaning. `ok` is the verdict the exit code encodes (`counts.fail === 0` and the warn count inside `maxWarnings`), and `maxWarnings` is `null` when no budget was set, so a CI can read the answer instead of recounting.
 
 ```json
 {
   "schema": 1,
   "counts": { "fail": 0, "warn": 2 },
+  "ok": false,
+  "maxWarnings": 0,
   "findings": [
     { "page": "index.html", "id": "title-absent", "level": "warn", "message": "no <title> in head" }
   ]

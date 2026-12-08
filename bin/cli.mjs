@@ -27,7 +27,7 @@ const rest = VERBS.has(args[0]) ? args.slice(1) : args
 const json = rest.includes('--json')
 // Flags that take a VALUE, and the value must never be mistaken for the dir.
 // (issue#7 B2: the --module value was once silently fed into dirArg.)
-const VALUED = ['--module', '--external-cache', '--external-concurrency', '--external-retries', '--external-timeout']
+const VALUED = ['--module', '--external-cache', '--external-concurrency', '--external-retries', '--external-timeout', '--max-warnings']
 const flags = {}
 for (const flag of VALUED) {
   const i = rest.indexOf(flag)
@@ -48,6 +48,18 @@ for (const flag of VALUED) {
 const explicitDir = rest.find((a, i) => !a.startsWith('-') && !consumed.has(i)) || null
 const checkExternal = rest.includes('--check-external')
 const num = (flag) => (flags[flag] != null ? Number(flags[flag]) : undefined)
+// The CI budget: a tree that wants its voice rules to gate says so here, since
+// the pack ships its taste rules at warn so a first run reports instead of
+// refusing. Unset means unlimited, which is the historical behavior.
+let maxWarnings = null
+if (flags['--max-warnings'] != null) {
+  const raw = flags['--max-warnings']
+  if (!/^\d+$/.test(raw)) {
+    console.error(`poststruct: --max-warnings needs a non-negative integer, got "${raw}"`)
+    process.exit(2)
+  }
+  maxWarnings = Number(raw)
+}
 
 try {
   const config = await loadConfig(process.cwd())
@@ -63,16 +75,19 @@ try {
       }
     : null
   const r = await runAudit(dirArg, { module: moduleFilter, config, checkExternal, external })
+  const overBudget = maxWarnings != null && r.counts.warn > maxWarnings
+  const ok = !r.hasFails && !overBudget
   if (json) {
-    console.log(JSON.stringify({ schema: 1, counts: r.counts, findings: r.findings, ...(r.external ? { external: r.external } : {}) }, null, 2))
+    console.log(JSON.stringify({ schema: 1, counts: r.counts, ok, maxWarnings, findings: r.findings, ...(r.external ? { external: r.external } : {}) }, null, 2))
   } else {
     const mod = moduleFilter ? ` (module: ${moduleFilter})` : ''
     const cfg = r.config ? `, config ${r.config}` : ''
     const ext = r.external ? `, external ${r.external.checked} url(s) (${r.external.cached} cached, ${r.external.broken} broken${r.external.blocked ? `, ${r.external.blocked} blocked` : ''})` : ''
     console.log(`poststruct: ${r.pagesChecked} baked page(s) checked${mod}${cfg}${ext}, sitemap ${r.sitemapLocs == null ? 'not audited' : `has ${r.sitemapLocs} loc entries`}`)
     for (const fd of r.findings) console.log(`  ${fd.level.toUpperCase()} ${fd.page}: ${fd.message}`)
+    if (overBudget) console.error(`poststruct: ${r.counts.warn} warning(s) over the --max-warnings budget of ${maxWarnings}`)
   }
-  process.exit(r.hasFails ? 1 : 0)
+  process.exit(ok ? 0 : 1)
 } catch (e) {
   console.error(`poststruct: ${e.message}`)
   process.exit(2)

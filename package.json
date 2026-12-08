@@ -1,6 +1,6 @@
 {
   "name": "poststruct",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Audit what shipped. A zero-dependency CLI that walks baked HTML and verifies head, links, and site hygiene against a contract - FAIL findings exit non-zero so CI gates regressions.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
@@ -27,6 +27,7 @@
     "check": "npm run test && npm run lint:packs && npm run conform:packs && npm run lint:docs && npm run lint:pins && npm run lint:prestruct-pins",
     "prepublishOnly": "npm run check",
     "build:web": "npm run build --prefix web",
+    "dogfood": "node scripts/dogfood.mjs",
     "icons:adopt": "node scripts/adopt-icons.mjs",
     "lint:docs": "node scripts/check-docs-frontmatter.cjs && node scripts/check-docs-links.cjs && node scripts/check-docs-style.cjs && node scripts/check-fiction-signatures.cjs && node scripts/check-jekyll-filters.cjs && node scripts/check-language.cjs",
     "lint:prestruct-pins": "node scripts/check-prestruct-pins.cjs",

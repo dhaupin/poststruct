@@ -26,6 +26,7 @@ Prose on these pages flows - paragraphs keep their natural length, and nothing i
 
 | post | version | live |
 | --- | --- | --- |
+| [Announcing poststruct v1.5.0](/poststruct/discussions/announcing-v1.5.0/) | 1.5.0 | staged for npm |
 | [Announcing poststruct v1.4.1](/poststruct/discussions/announcing-v1.4.1/) | 1.4.1 | 2026-12-06 on npm |
 | [Announcing poststruct v1.4.0](/poststruct/discussions/announcing-v1.4.0/) | 1.4.0 | 2026-12-06 on npm |
 | [Announcing poststruct v1.3.2](/poststruct/discussions/announcing-v1.3.2/) | 1.3.2 | 2026-12-04 on npm |

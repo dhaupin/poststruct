@@ -22,7 +22,7 @@ export default function Privacy() {
           The CLI collects <strong>nothing</strong>. Audits read build output
           from your disk - your source and findings never leave your machine.
           This site keeps its own honesty standard: no hidden state, no
-          silent tracking - just docs.
+          silent tracking - docs only.
         </p>
 
         <h3>The poststruct tool</h3>
@@ -30,7 +30,7 @@ export default function Privacy() {
           <li><strong>No telemetry</strong> - the CLI collects zero data, makes no network calls, phones no home. Audits walk the directory you point them at, on disk</li>
           <li><strong>Your findings stay yours</strong> - reports and JSON output are yours to commit or discard; nothing ships anywhere on its own</li>
           <li><strong>Core law holds</strong> - files on disk only: no SPA runtime, no scraping, no source linting</li>
-          <li><strong>npm install traffic</strong> - npm's own registry logging applies, as with any package; we see none of it</li>
+          <li><strong><code>npm install</code> traffic</strong> - npm's own registry logging applies, as with any package; we see none of it</li>
         </ul>
 
         <h3>This website</h3>

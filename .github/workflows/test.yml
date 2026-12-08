@@ -21,3 +21,10 @@ jobs:
       # the lint-packs wrapper verb over the repo's own install + packstruct
       # audit-conformance through the campaign runner loader).
       - run: npm run check
+      # The tool grades its own baked site with the prose pack armed and a
+      # zero-warning budget: the same bar it asks of every adopter, on the only
+      # lane that runs on a pull request. A rule that regresses on poststruct's
+      # own pages fails here, before it can reach a consumer's build.
+      - run: npm install --prefix web --no-audit --no-fund
+      - run: npm run build:web
+      - run: npm run dogfood

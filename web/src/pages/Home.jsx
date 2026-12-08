@@ -41,7 +41,7 @@ export default function Home() {
       <section className="section">
         <div className="wrap">
           <h2>What the two lenses see</h2>
-          <p className="sub">The family sits in a line: prestruct puts SEO in before the build (source-time), freestruct injects after an SSG, and poststruct verifies the baked artifact that both of them (and everyone else) actually shipped.</p>
+          <p className="sub">The family sits in a line: prestruct puts SEO in before the build (source-time), freestruct injects after an SSG, and poststruct verifies the baked artifact that both of them (and everyone else) shipped.</p>
           <div className="grid">
             <div className="card">
               <h3><span className="glyph">1</span>head module</h3>

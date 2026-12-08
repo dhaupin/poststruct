@@ -1,8 +1,8 @@
-# poststruct 1.4.1
+# poststruct 1.5.0
 
 **Audit what shipped.** A zero-dependency CLI that walks a directory of baked HTML (any generator's output) and verifies it against a head/site contract. FAIL findings exit non-zero so CI gates regressions.
 
-Where the family sits: prestruct puts SEO in before the build (source-time), freestruct injects after an SSG, and poststruct checks the baked artifact that both of them (and everyone else) actually shipped.
+Where the family sits: prestruct puts SEO in before the build (source-time), freestruct injects after an SSG, and poststruct checks the baked artifact that both of them (and everyone else) shipped.
 
 Core law: **files on disk only.** No SPA runtime, no scraping, no source linting. The fence is timeless by construction.
 
@@ -21,8 +21,9 @@ House rules adopted from the family: no-fiction docs (every claim verified again
 `npx poststruct audit [dir]` (default `dist`):
 
 ```bash
-npx poststruct audit dist/          # human output, one line per finding
-npx poststruct audit dist/ --json   # {schema: 1, counts, findings}
+npx poststruct audit dist/                 # human output, one line per finding
+npx poststruct audit dist/ --json          # {schema: 1, counts, ok, findings}
+npx poststruct audit dist/ --max-warnings 0   # the CI budget: warns are errors too
 ```
 
 - **head module** (per page): title present + length band, description present + band, canonical present + absolute, OG(7) + Twitter(4) sets, og:image raster-format (an SVG og:image FAILs: most social scrapers cannot render it), og:image dims, JSON-LD parses + LocalBusiness recommended fields, h1 sanity. A 404 keeps only its noindex contract.
@@ -33,7 +34,7 @@ npx poststruct audit dist/ --json   # {schema: 1, counts, findings}
 - **language module**: the text-shaped input profile. Grades prose wherever it lives - a baked page's rendered text, and the source documents the config names (`language.textDirs`: markdown, YAML values, JSON string values, plain text). Dash classes FAIL by default (em/en/figure dash, horizontal bar; tunable per class), an AI-cliche starter lexicon WARNs (`delve`, `tapestry`, `unlock the potential`, the "not just X, it is Y" construction), config or voice-pack banned terms are silent until named, lorem ipsum FAILs, whitespace disasters WARN, and malformed frontmatter FAILs. The module also reads the rendered body for what a source gate cannot see: `language/markup-leak` FAILs on template or comment syntax that survived into the text (`-->`, `<!--`, `${`, `{{`, `<%`, `]]>`), which is the shape of a head comment injected past the closing tag; `language/code-residue` WARNs on a source filename, an npm command, `process.env`, a TODO, or an arrow function in a sentence; `language/repeated-word` and `language/space-before-punct` WARN on typos a reader stumbles on; `language/script-mismatch` WARNs when a Latin-script `lang` page carries a run of Cyrillic, Hebrew, Arabic, CJK, or Hangul text; and `language/straight-quote` stays silent until `language.curlyQuotes: true` opts in, because quote style is taste. Every finding carries `count` + `snippet`.
 - **feeds module**: every page's RSS/Atom `<link rel="alternate">` must resolve to a built file, each feed on disk must be well-formed with an `<rss>`/`<feed>` root, item/entry links must resolve, and an empty feed or a missing `rel="self"` WARNs. `sitemap.xml` is never mistaken for a feed.
 
-Exit codes: `0` clean or warns-only, `1` any FAIL, `2` usage/environment error (no directory to walk).
+Exit codes: `0` clean or warns inside the `--max-warnings` budget, `1` any FAIL or a warn count over budget, `2` usage/environment error (no directory to walk). A pack ships its taste rules at `warn` so the first run reports the backlog instead of refusing the build; `--max-warnings 0` is how a tree that has cleaned up holds it there. The budget never rescues a FAIL.
 
 ## Fixtures (the negative test is permanent)
 
@@ -53,7 +54,7 @@ The `/packs` mount follows the shared [packstruct](https://github.com/dhaupin/pa
 
 ## Landing & docs
 
-- Landing: poststruct.creadev.org - Cloudflare Pages rooted at `web/` (Vite + React, prerendered by the prestruct build). Pages settings: root directory `web`, build command `npm run build`, build output directory `dist`; the CF config lives inside `web/` (`web/public/_headers`, `web/public/_redirects`, `web/functions/api/health.js` for the `/api/health` canary), matching eyestruct / packstruct / govstruct. The baked tree is poststruct's own first audit target: `npx poststruct audit web/dist/` gates clean on it (0 FAIL).
+- Landing: poststruct.creadev.org - Cloudflare Pages rooted at `web/` (Vite + React, prerendered by the prestruct build). Pages settings: root directory `web`, build command `npm run build`, build output directory `dist`; the CF config lives inside `web/` (`web/public/_headers`, `web/public/_redirects`, `web/functions/api/health.js` for the `/api/health` canary), matching eyestruct / packstruct / govstruct. The baked tree is poststruct's own first audit target: `npm run dogfood` audits `web/dist` with the prose pack armed at `--max-warnings 0`, and the `test` lane runs it on every pull request, so a rule that regresses on poststruct's own pages fails before it reaches a consumer.
 - Identity: `web/public/icon.svg` is the authored seal (the audit lens), rendered to the favicon set + OG cards by `web/scripts/make-icons.mjs` and `web/scripts/build-og.mjs` - generated assets, never hand-drawn, the family's generated asset lane.
 - Docs: `docs.creadev.org/poststruct` - Jekyll + Pagefind + Freestruct via GitHub Actions (`.github/workflows/docs.yml`), with the getting started and CLI reference pages in the nav.
 

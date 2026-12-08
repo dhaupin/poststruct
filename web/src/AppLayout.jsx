@@ -28,9 +28,10 @@ function ScrollToTop() {
 export default function AppLayout() {
   return (
     <>
+      <a className="skip-link" href="#main">Skip to content</a>
       <ScrollToTop />
       <Nav />
-      <main>
+      <main id="main">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/why" element={<Why />} />

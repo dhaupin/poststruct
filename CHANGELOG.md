@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-08
+
+### Added
+
+#### `--max-warnings`, so the voice half can gate
+
+A pack ships its taste rules at `warn` on purpose: the first run should report a site's backlog instead of refusing the build. That left no way to say "and hold it there" - the exit code only ever answered to FAILs, so `filler-word` and `code-residue` could accumulate forever behind a green check.
+
+`poststruct audit <dir> --max-warnings <n>` closes that. The exit is `1` when the warn count exceeds `n`, the refusal names both numbers, and an unset budget keeps the old behavior exactly. `--json` carries the verdict (`ok`) and the budget (`maxWarnings`, `null` when unset), so a lane reads the answer instead of recounting findings. A budget never rescues a FAIL: a tree with one fail exits 1 whatever `n` says. The flag is pinned by five fixtures in `test/cli-run.mjs`, including the warns-only tree that passes unbudgeted and refuses at `0`.
+
+#### The dogfood runs in CI
+
+`npm run dogfood` audits poststruct's own baked site with the prose pack armed and `--max-warnings 0`, and the `test` lane runs it on every pull request. Poststruct's own pages had sixteen warnings when the pass was first pointed at them; they now audit clean, and a rule that regresses on the tool's own site fails before it can reach a consumer's build.
+
+### Changed
+
+#### The landing copy cleared its own ledger
+
+The first dogfood run found the tool's own site failing its own voice rules: seven `actually`, one `just`, a source filename in prose, and a bare `npm install` command. All four classes are fixed in the copy, and the two page descriptions that sat under the 70-character floor were rewritten, the og:image now carries its dims, and the shell gained the skip link the a11y module asks of everyone else.
+
 ## [1.4.1] - 2026-12-06
 
 ### Fixed

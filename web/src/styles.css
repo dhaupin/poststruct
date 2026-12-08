@@ -515,4 +515,20 @@ table.attacks td .why { color: var(--ink-soft); font-size: 12.5px; }
 .dash-plan-chip.is-fire   { color: var(--moss); border-color: var(--moss); }
 .dash-plan-chip.is-arming { color: var(--err);  border-color: var(--err); }
 .dash-plan-chip.is-skip   { color: var(--ink-soft); }
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  z-index: 100;
+  transform: translateY(-250%);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.skip-link:focus { transform: none; }
 .dash-plan-chip.is-unknown { color: var(--err); border-color: var(--err); }

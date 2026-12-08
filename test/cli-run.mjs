@@ -5,7 +5,7 @@
 // without opening a socket when the fixture's only external link is reachable
 // by the injected cache (here: a prewarmed cache file, so no network at all).
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync, copyFileSync, readFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -54,7 +54,39 @@ try {
   if (!/1 blocked/.test(e.out)) fail(`a private host must report as blocked, got "${e.out.trim()}"`)
   if (!/169\.254\.169\.254.*refused:.*SSRF guard/.test(e.out)) fail(`a blocked host must WARN by name, got "${e.out.trim()}"`)
 
-  console.log('cli self-test: dir-vs-value + missing-value refusal + cached external run + ssrf-block - PASS')
+  // --max-warnings is the CI budget. A pack ships its taste rules at warn so a
+  // first run reports instead of refusing; a tree that has cleaned up says
+  // "zero now" here and the lane goes red on the next regression. The fixture
+  // is the clean one minus its JSON-LD: exactly one warn, no fails, so the
+  // budget is the only thing that can decide the exit.
+  const warns = tmp()
+  for (const f of ['index.html', 'sitemap.xml', 'robots.txt', '404.html', '_redirects']) {
+    copyFileSync(join('test', 'fixtures', 'good', f), join(warns, f))
+  }
+  mkdirSync(join(warns, 'about'), { recursive: true })
+  copyFileSync(join('test', 'fixtures', 'good', 'about', 'index.html'), join(warns, 'about', 'index.html'))
+  const page = readFileSync(join(warns, 'index.html'), 'utf8')
+  writeFileSync(join(warns, 'index.html'), page.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, ''))
+  const warnOnly = run(['audit', warns])
+  if (warnOnly.code !== 0) fail(`a warns-only tree must exit 0 with no budget, got ${warnOnly.code}: ${warnOnly.out.trim()}`)
+  if (!/WARN index.html: no JSON-LD structured data/.test(warnOnly.out)) fail(`the fixture must warn about the missing JSON-LD, got "${warnOnly.out.trim()}"`)
+  const underBudget = run(['audit', warns, '--max-warnings', '0'])
+  if (underBudget.code !== 1) fail(`--max-warnings 0 must refuse a tree with 1 warn, got ${underBudget.code}`)
+  if (!/1 warning\(s\) over the --max-warnings budget of 0/.test(underBudget.out)) fail(`the refusal must name the count and budget, got "${underBudget.out.trim()}"`)
+  const atBudget = run(['audit', warns, '--max-warnings', '1'])
+  if (atBudget.code !== 0) fail(`--max-warnings 1 must accept exactly 1 warn, got ${atBudget.code}: ${atBudget.out.trim()}`)
+  // A budget never rescues a fail: the physics rules still gate on their own.
+  const generous = run(['audit', 'test/fixtures/bad', '--max-warnings', '999'])
+  if (generous.code !== 1) fail(`a generous budget must not rescue a failing tree, got ${generous.code}`)
+  // And it is a number, refused by name rather than coerced.
+  const junk = run(['audit', warns, '--max-warnings', 'abc'])
+  if (junk.code !== 2) fail(`a non-numeric budget must exit 2, got ${junk.code}`)
+  if (!/--max-warnings needs a non-negative integer, got "abc"/.test(junk.out)) fail(`the refusal must name the flag and value, got "${junk.out.trim()}"`)
+  // The JSON face carries the verdict, so a CI reads `ok` instead of recounting.
+  const asJson = JSON.parse(run(['audit', warns, '--max-warnings', '0', '--json']).out)
+  if (asJson.ok !== false || asJson.maxWarnings !== 0 || asJson.counts.warn !== 1) fail(`--json must carry ok/maxWarnings/counts, got ${JSON.stringify({ ok: asJson.ok, maxWarnings: asJson.maxWarnings, counts: asJson.counts })}`)
+
+  console.log('cli self-test: dir-vs-value + missing-value refusal + cached external run + ssrf-block + max-warnings budget - PASS')
 } finally {
   for (const d of dirs) rmSync(d, { recursive: true, force: true })
 }
