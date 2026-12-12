@@ -16,10 +16,10 @@ name: Deploy docs
 on:
   push:
     branches: [main, staging]
-    paths: ['docs/**', 'scripts/**', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'scripts/**', 'site.config.js', '.github/workflows/docs.yml']
   pull_request:
     branches: [main, staging]
-    paths: ['docs/**', 'scripts/**', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'scripts/**', 'site.config.js', '.github/workflows/docs.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +31,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  sync-check:
+    # The docs config is generated from site.config.js. Refuse a stale surface
+    # here instead of publishing a page whose identity no longer matches.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      - name: Install
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - name: Derived surfaces are current
+        run: npx --no-install coreforge sync --check
   docs:
+    needs: sync-check
     # Pinned to the lane's SHA (pins, never floats): a moving @main would let
     # the runbook change under us between runs.
     uses: dhaupin/freestruct/.github/workflows/docs-lane.yml@733c0fede5cf4aaf3ba7d75629ff3b1ee6ab82a9 # main
