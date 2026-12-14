@@ -13,7 +13,7 @@ export default function What() {
     path: '/what',
     title: 'What | poststruct',
     description:
-      'One zero-dependency CLI that walks a directory of baked HTML and checks head, links, i18n, a11y-lite, language, feeds, and frontmatter against a contract. FAIL findings exit non-zero.',
+      'One zero-dependency CLI that walks baked HTML and checks head, links, i18n, a11y-lite, language, feeds, and frontmatter. FAIL findings exit non-zero.',
   })
   return (
     <>

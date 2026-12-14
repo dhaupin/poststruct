@@ -16,7 +16,7 @@ export default function Packs() {
     path: '/packs',
     title: 'Packs | poststruct',
     description:
-      'The check-profile pack catalog: twelve SPEC v1 packs that verify baked sites against their build shape, each with a permanent negative test - good bake clean, every bad bake hits exactly its expected id.',
+      'The check-profile catalog: twelve SPEC v1 packs that verify a baked site against its build shape, each with a permanent negative test.',
   })
   return (
     <>
