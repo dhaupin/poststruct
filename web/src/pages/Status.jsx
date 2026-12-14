@@ -35,8 +35,8 @@ export default function Status() {
           </p>
           <div className="cta-row">
             <a className="btn btn-ghost" href="/status.json">/status.json</a>
-            <a className="btn btn-ghost" href={`${RAW}/packs/eye-ledger.json`}>packs/eye-ledger.json</a>
-            <a className="btn btn-ghost" href={`${RAW}/labs/battery.json`}>labs/battery.json</a>
+            <a className="btn btn-ghost" href={`${RAW}/packs/eye-ledger.json`}><code>packs/eye-ledger.json</code></a>
+            <a className="btn btn-ghost" href={`${RAW}/labs/battery.json`}><code>labs/battery.json</code></a>
             <a className="btn btn-ghost" href="https://github.com/dhaupin/poststruct/actions/workflows/test.yml">CI runs</a>
           </div>
         </div>
@@ -59,7 +59,7 @@ export default function Status() {
               <h3><span className="glyph">⇄</span> the audit battery</h3>
               <p>The fixture corpus's refusal contract
               (<code>labs/battery.json</code>): the exact FAIL ids the bad
-              fixture must produce. The same list test/run.mjs reconciles
+              fixture must produce. The same list <code>test/run.mjs</code> reconciles
               against on every push.</p>
             </div>
             <div className="card">

@@ -61,6 +61,7 @@ export default {
   // the pre-paint bootstrap, both switches, and the docs layout - they are NOT
   // brand, so they stay stable across rebrands.
   theme: {
+    pack: 'default',
     themeKey: 'site-theme',
     schemeKey: 'site-paint-scheme',
     defaultMode: 'light',
@@ -144,6 +145,56 @@ export default {
         description: 'What this site collects: nothing hidden, no tracking, no accounts - the pages are static and the audit runs on your machine.',
       },
     },
+    {
+      path: '/why',
+      priority: '0.7',
+      changefreq: 'monthly',
+      meta: {
+        title: 'Why | poststruct',
+        description:
+          'A page can build green and still ship broken. Why baked HTML needs an audit against a contract, with FAIL findings that exit non-zero instead of warning into green.',
+      },
+    },
+    {
+      path: '/what',
+      priority: '0.7',
+      changefreq: 'monthly',
+      meta: {
+        title: 'What | poststruct',
+        description:
+          'One zero-dependency CLI that walks baked HTML and checks head, links, i18n, a11y-lite, language, feeds, and frontmatter. FAIL findings exit non-zero.',
+      },
+    },
+    {
+      path: '/about',
+      priority: '0.6',
+      changefreq: 'monthly',
+      meta: {
+        title: 'About | poststruct',
+        description:
+          'Who builds poststruct, the struct family it belongs to, and the MIT license and provenance terms.',
+      },
+    },
+    {
+      path: '/packs',
+      priority: '0.6',
+      changefreq: 'monthly',
+      meta: {
+        title: 'Packs | poststruct',
+        description:
+          'The check-profile catalog: twelve SPEC v1 packs that verify a baked site against its build shape, each with a permanent negative test.',
+      },
+    },
+    {
+      path: '/status',
+      priority: '0.6',
+      changefreq: 'monthly',
+      meta: {
+        title: 'Live status | poststruct',
+        description:
+          'The audit verdicts on main, read straight from the committed ledgers - the same files a fresh agent session owns. No server, no hidden state.',
+      },
+    },
   ],
 
   // The static 404 the host serves every miss; the shape + copy match
@@ -154,4 +205,29 @@ export default {
     body: 'That page does not exist here.',
     primaryCta: { label: 'Back home', href: '/' },
   },
+  profile: '',
+  mount: {
+    path: '/',
+    mode: 'root',
+  },
+  layout: {
+    kit: '',
+  },
+  build: {
+    prebuild: [],
+    check: [],
+    verify: [],
+  },
+
+  // --- performance budget (gzip KB) ----------------------------------------
+  performance: {
+    jsKb: 200,
+    cssKb: 30,
+  },
+
+  // --- nav vocabulary -----------------------------------------------------
+  // ONE list the header, the burger sidebar, and the footer all render from.
+  // 'site' = internal route (NavLink-active); 'out' = external surface (the
+  // header GitHub icon replaces this entry's label there; the footer still
+  // renders the text link).
 }

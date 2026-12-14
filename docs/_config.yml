@@ -9,6 +9,7 @@ description: Audit what shipped - check catalog, packs, and usage for the postst
 # Identity the layout renders (docs/_layouts/default.html reads these; the
 # brand census gate keeps the layout from hardcoding any of them).
 repo: https://github.com/dhaupin/poststruct
+edit_url: https://github.com/dhaupin/poststruct/edit/main/docs
 npm_url: https://www.npmjs.com/package/poststruct
 brand_accent: post
 brand_rest: struct
@@ -85,6 +86,7 @@ theme_key: site-theme
 scheme_key: site-paint-scheme
 default_mode: light
 default_scheme: petrol
+schemes: [bestiary, golden, jade, petrol]
 
 markdown: kramdown
 highlighter: rouge
