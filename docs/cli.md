@@ -29,7 +29,7 @@ Walks `dir` (default: `dist`) and audits every baked HTML page it finds.
 | `--external-retries <n>` | retries for transient failures only: transport errors, 5xx, 429 (default 2) |
 | `--external-timeout <ms>` | per-URL timeout (default 10000) |
 | `--external-allow-private` | opt OUT of the SSRF guard: probe hosts that resolve to a private/loopback/link-local address (default: refused) |
-| `--max-warnings <n>` | the CI budget: exit 1 when more than `n` findings are warns (default: unlimited, so a first run reports instead of refusing) |
+| `--max-warnings <n>` | the CI budget: exit 1 when more than `n` findings are warns (default: the config's `maxWarnings`, else unlimited, so a first run reports instead of refusing) |
 
 ### The external lane
 
@@ -89,6 +89,7 @@ export default {
     is404: (path) => path === '404.html',   // overrides the 404 heuristic
     skip: ['pdf-reports/**'],               // globs dropped from the walk
   },
+  maxWarnings: 0,                   // the CI budget, for a caller that drives this
 }
 ```
 
@@ -107,6 +108,8 @@ The pack lint lane as a discoverable verb: it runs packstruct over the repo's ow
 | `2` | usage or environment error: no directory to walk, a bad flag value, or packstruct missing |
 
 The budget is how a tree turns the voice half into a gate. A pack ships its taste rules at `warn` so the first run reports the backlog instead of refusing the build; once the backlog is zero, `--max-warnings 0` holds it there. The budget never rescues a FAIL: a tree with one fail exits 1 whatever the budget says.
+
+The budget belongs to the tree, so it can be declared in the config (`maxWarnings: 0`) instead of repeated on every command line. That is what makes one number serve both readers: a shell that drives this audit passes the flag, and a tree that runs the audit itself reads the config, so neither has to be ordered around the other. The flag wins when both are set, and a value that is not a non-negative integer refuses by name.
 
 ## Findings schema
 
