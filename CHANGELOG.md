@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed: the shell is coreforge 1.5.1
+
+- `coreforge update` took 1.1.6 -> 1.5.1 in one pass: the current docs shell, the resolved theme pack, `docs/assets/site.css` as the site's own seam, `docs/theme.md`, and the shell's CLI reference (the site's own `docs/cli.md` keeps the `cli/` permalink).
+- The 1.5 entry points import site-owned page registries that `update` cannot seed, so `web/src/pages/routes.jsx` (this site's eight routes), `pages/layout.jsx`, `pages/shell.jsx`, `pages/nav.js`, `pages/seo.js` and `web/src/pages.css` are authored here.
+- `site.config.js` gains the keys 1.5 expects at their documented defaults.
+- **`web/src/styles.css` is the shell's layout layer again.** The site's copy was a stamped 1.1 file that carried its own token block; in 1.5 the tokens live in `themes/active.css`, generated from `theme.pack`. A selector diff against the new file showed the only site-only selectors were `:root` and the golden/jade/bestiary presets - all of them now in the generated pack - so nothing was lost by taking the shell's file.\n- **The sitemap declares all eight pages.** `site.config.routes` listed three, so five real pages never reached the sitemap; each is declared with the title and description its page already sets.\n- **`docs/packs.md` names the banned words as literals.** The cliche table listed them as plain prose, which the docs-style gate reads as usage; inline code is the form the gate treats as data.\n- Receipts: census `forked` -> `template`, `doctor` 23 gates 0 fails, build PASS, battery all pass.
+
 ### Fixed
 
 #### The release lane survives a stale CDN edge
