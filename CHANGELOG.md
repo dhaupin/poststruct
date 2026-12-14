@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
 ### Added: `maxWarnings` in the config, so the budget has one home
 
 `--max-warnings` was a command-line number, which meant a tree that wanted its voice rules to gate had to repeat it in every lane, and a shell driving this audit had to pass its own. Two readers, one backlog, and the number living wherever it was last typed.
