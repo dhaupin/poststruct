@@ -63,6 +63,10 @@ if (flags['--max-warnings'] != null) {
 
 try {
   const config = await loadConfig(process.cwd())
+  // The flag overrides; the config is the tree's own declaration, so the shell
+  // that drives this audit and the tree that owns the backlog share one number
+  // (coreforge #206).
+  if (maxWarnings == null && config.maxWarnings != null) maxWarnings = config.maxWarnings
   // An explicit CLI dir wins; otherwise the config's dir, then the default.
   const dirArg = explicitDir || config.dir || 'dist'
   const external = checkExternal
