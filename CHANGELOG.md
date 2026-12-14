@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed: the shell is coreforge 1.7.0, and its CLI reference moved to `shell-cli/`
+
+- `coreforge update` took 1.6.0 -> 1.7.0. The shell's CLI reference no longer claims `cli/` - that path is this tree's own page - so it ships at `docs/shell-cli.md` (`shell-cli/`), and `docs/cli.md` links to it.
+- `docs/shell-cli.md` carries `version: 1.6.0` because this tree's frontmatter gate requires it on every docs page; the shell's template does not ship that field yet (coreforge 1.7.1 item).
+- `docs/theme.md` took the shell's new wording; the site-side difference was a stale `version:` line.
+- Receipts: `npm run check` green - battery, docs frontmatter/links/style, prestruct pins, `sync:check`.
+
 ## [1.6.0] - 2026-12-14
 
 ### Added: `maxWarnings` in the config, so the budget has one home

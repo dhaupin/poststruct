@@ -138,3 +138,7 @@ The same engine is exportable: `runAudit(dir, { module })` from `src/index.mjs` 
 <a href="{{ '/checks' | relative_url }}">check catalog</a> ·
 <a href="{{ '/packs' | relative_url }}">packs</a></p>
 </div>
+
+## The shell's own verbs
+
+poststruct is stamped from coreforge, and the shell's verbs - `create`, `sync`, `build`, `update`, `check`, `doctor` - are documented on [the shell's CLI page](/poststruct/shell-cli/). This page is poststruct's own command surface.
