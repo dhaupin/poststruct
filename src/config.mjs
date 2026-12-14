@@ -106,10 +106,18 @@ function normalize(raw, source) {
   if (scope.skip !== undefined && (!Array.isArray(scope.skip) || scope.skip.some((g) => typeof g !== 'string' || !g))) {
     throw new Error(`${source}: scope.skip must be an array of glob strings`)
   }
+  // The CI budget belongs to the tree, not to the caller: coreforge's shipped
+  // leg and this audit must read one number, or a tree has to order its gates
+  // around the one that refuses. A string would read as truthy and arm a
+  // budget nobody declared, so the shape is checked here by name.
+  if (raw.maxWarnings !== undefined && raw.maxWarnings !== null && !(Number.isInteger(raw.maxWarnings) && raw.maxWarnings >= 0)) {
+    throw new Error(`${source}: maxWarnings must be a non-negative integer (got ${JSON.stringify(raw.maxWarnings)})`)
+  }
   return {
     source,
     dir: raw.dir || null,
     checks,
+    maxWarnings: raw.maxWarnings ?? null,
     // The language module's knobs: where source prose lives, which dash classes
     // are banned, and any per-org banned terms. All optional; core names none.
     language: {

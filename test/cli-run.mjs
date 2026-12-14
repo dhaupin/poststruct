@@ -7,16 +7,19 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, rmSync, copyFileSync, readFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 const fail = (m) => { console.error(`FAIL cli: ${m}`); process.exit(1) }
 const dirs = []
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'ps-cli-')); dirs.push(d); return d }
 
 // Runs the binary, returns { code, out }. Never throws on a non-zero exit.
-function run(args) {
+// `cwd` matters for the config legs: the CLI reads poststruct.config.json from
+// the working directory, which is where a tree runs it from.
+const CLI = resolve('bin/cli.mjs')
+function run(args, opts = {}) {
   try {
-    const out = execFileSync('node', ['bin/cli.mjs', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    const out = execFileSync('node', [CLI, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], cwd: opts.cwd })
     return { code: 0, out }
   } catch (e) {
     return { code: e.status ?? 1, out: `${e.stdout || ''}${e.stderr || ''}` }
@@ -86,7 +89,26 @@ try {
   const asJson = JSON.parse(run(['audit', warns, '--max-warnings', '0', '--json']).out)
   if (asJson.ok !== false || asJson.maxWarnings !== 0 || asJson.counts.warn !== 1) fail(`--json must carry ok/maxWarnings/counts, got ${JSON.stringify({ ok: asJson.ok, maxWarnings: asJson.maxWarnings, counts: asJson.counts })}`)
 
-  console.log('cli self-test: dir-vs-value + missing-value refusal + cached external run + ssrf-block + max-warnings budget - PASS')
+  // The budget is the tree's, declared once (coreforge #206). The shell's
+  // shipped leg reads maxWarnings from the same config, so a tree with a
+  // backlog has one number in one place instead of ordering its gates around
+  // whichever one refuses first.
+  writeFileSync(join(warns, 'poststruct.config.json'), JSON.stringify({ maxWarnings: 0 }, null, 2))
+  const fromConfig = run(['audit', '.'], { cwd: warns })
+  if (fromConfig.code !== 1) fail(`a config budget of 0 must refuse a tree with 1 warn, got ${fromConfig.code}: ${fromConfig.out.trim()}`)
+  if (!/1 warning\(s\) over the --max-warnings budget of 0/.test(fromConfig.out)) fail(`the config budget must reach the refusal, got "${fromConfig.out.trim()}"`)
+  const flagWins = run(['audit', '.', '--max-warnings', '1'], { cwd: warns })
+  if (flagWins.code !== 0) fail(`the flag must override the config budget, got ${flagWins.code}: ${flagWins.out.trim()}`)
+  const jsonConfig = JSON.parse(run(['audit', '.', '--json'], { cwd: warns }).out)
+  if (jsonConfig.maxWarnings !== 0) fail(`--json must carry the config budget, got ${JSON.stringify(jsonConfig.maxWarnings)}`)
+  // A string would read as truthy and quietly arm a budget nobody declared.
+  writeFileSync(join(warns, 'poststruct.config.json'), JSON.stringify({ maxWarnings: '34' }, null, 2))
+  const badShape = run(['audit', '.'], { cwd: warns })
+  if (badShape.code !== 2) fail(`a non-integer config budget must exit 2, got ${badShape.code}: ${badShape.out.trim()}`)
+  if (!/maxWarnings must be a non-negative integer \(got "34"\)/.test(badShape.out)) fail(`the refusal must name the field and value, got "${badShape.out.trim()}"`)
+  rmSync(join(warns, 'poststruct.config.json'))
+
+  console.log('cli self-test: dir-vs-value + missing-value refusal + cached external run + ssrf-block + max-warnings flag and config budget - PASS')
 } finally {
   for (const d of dirs) rmSync(d, { recursive: true, force: true })
 }
