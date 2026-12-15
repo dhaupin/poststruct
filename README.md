@@ -6,6 +6,8 @@ Where the family sits: prestruct puts SEO in before the build (source-time), fre
 
 Core law: **files on disk only.** No SPA runtime, no scraping, no source linting. The fence is timeless by construction.
 
+Site: <https://poststruct.creadev.org>. Docs: <https://docs.creadev.org/poststruct>.
+
 ## Boundary (one truth per concern)
 
 Poststruct **owns** the audit of a baked artifact: walking a directory of shipped HTML, the head/site contract it verifies, the finding ids and levels it emits, and the pack loader that runs shape packs over a tree. Its inputs are a directory and a config; its outputs are findings and an exit code.
