@@ -22,7 +22,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { discoverPackDirs, loadPackDir, resolvePackSpec } from '../src/packs.mjs'
+import { discoverPackDirs, loadPackDir, realDir, resolvePackSpec } from '../src/packs.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const LEDGER = path.join(ROOT, 'packs', 'eye-ledger.json')
@@ -345,13 +345,19 @@ async function discoverPacks(packsDir) {
   }
   const loaded = []
   const seen = new Map()
+  const seenDirs = new Set()
   const add = async (dir, source) => {
+    // The same dir given twice (a packs root that contains the pack AND a spec
+    // naming it) is one pack; a shared NAME at different dirs still refuses.
+    const real = realDir(dir)
+    if (seenDirs.has(real)) return
     let pack
     try {
       pack = await loadPackDir(dir, source)
     } catch (err) {
       fail(err.message)
     }
+    seenDirs.add(real)
     if (seen.has(pack.name)) fail(`pack name "${pack.name}" collides: ${seen.get(pack.name)} and ${pack.source}`)
     seen.set(pack.name, pack.source)
     // A pack declares ONE profile (packstruct SPEC v1, section 3). This

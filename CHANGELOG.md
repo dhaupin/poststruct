@@ -13,6 +13,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `docs/theme.md` took the shell's new wording; the site-side difference was a stale `version:` line.
 - Receipts: `npm run check` green - battery, docs frontmatter/links/style, prestruct pins, `sync:check`.
 
+## [1.6.1] - 2026-12-20
+
+### Fixed: the same pack dir named twice refused as a collision with itself
+
+A host that arms a pack itself and a config that also names it handed the loader one pack and got
+
+```
+poststruct: pack name "prose" collides: path:node_modules/poststruct/packs/public/prose and path:node_modules/poststruct/packs/public/prose
+```
+
+- The refusal exists for a reason: SPEC 4 says two packs with one NAME from different dirs is a conflict the caller resolves, never a silent dedupe. But the same directory twice is one pack, and a refusal that compares a path to itself reads as a tree defect that is not there.
+- `collectPacks` (the audit side) and `discoverPacks` (the campaign runner) dedupe by resolved path before loading, symlinks resolved, so an alias and a relative path to the same dir agree. A shared name at different dirs still refuses.
+- Found by coreforge's `check-shipped`, which arms the prose pack the tree's own `poststruct.config.json` already lists: every adopter whose config named the pack had `SHIPPED: FAIL (poststruct refused the baked tree)` on a baked tree with nothing wrong with it.
+- Receipts: `npm test` green; `test/packs-run.mjs` +2 (the same dir absolute and by relative spec loads once; the different-dir collision still refuses).
+
 ## [1.6.0] - 2026-12-14
 
 ### Added: `maxWarnings` in the config, so the budget has one home
