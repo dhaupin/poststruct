@@ -118,6 +118,21 @@ try {
     if (!/collides/.test(msg)) fail(`a pack-name collision must refuse (got "${msg}")`)
   }
 
+  // The same DIR given twice is one pack, not a collision with itself. A host
+  // that arms a pack and a config that names it (coreforge's check-shipped arms
+  // the prose pack its own poststruct.config.json already lists) used to get
+  // `pack name "prose" collides: path:X and path:X`, which reads as a tree
+  // defect and is not one.
+  {
+    const d = tmp()
+    write(d, 'packs/public/alpha-shape/pack.json', MANIFEST('alpha-shape'))
+    write(d, 'packs/public/alpha-shape/index.mjs', ENTRY)
+    const twice = await collectPacks({ root: join(d, 'packs/public'), specs: [join(d, 'packs/public', 'alpha-shape')], cwd: d })
+    if (twice.length !== 1) fail(`a pack dir named twice must load once (got ${twice.length})`)
+    const rel = await collectPacks({ root: join(d, 'packs/public'), specs: ['packs/public/alpha-shape'], cwd: d })
+    if (rel.length !== 1) fail(`the same dir by a relative spec must load once (got ${rel.length})`)
+  }
+
   console.log('packs self-test: npm-vs-path + local resolve + npm resolve + uninstalled refusal + manifest violations + missing entry + collect/dedupe + collision - PASS')
 } finally {
   for (const d of dirs) rmSync(d, { recursive: true, force: true })

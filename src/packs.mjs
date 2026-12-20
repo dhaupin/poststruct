@@ -14,7 +14,7 @@
 //   - an npm package: '@poststruct/wp-seo-shapes' or 'wp-seo-shapes',
 //     resolved from the nearest node_modules that carries it. If it is not
 //     installed the load REFUSES with the fix named - it never fetches.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, parse, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -140,8 +140,18 @@ export async function collectPacks({ root, specs = [], cwd = process.cwd() } = {
   for (const spec of specs) dirs.push(resolvePackSpec(spec, cwd))
   const loaded = []
   const seen = new Map()
+  const seenDirs = new Set()
   for (const { dir, source } of dirs) {
+    // SPEC 4 refuses a silent dedupe by NAME: two packs called "prose" from
+    // different dirs is a conflict the caller must resolve. The SAME dir given
+    // twice is not two packs. A host that arms a pack itself and a config that
+    // also names it (coreforge's check-shipped does exactly this) handed the
+    // loader one pack and got `pack name "prose" collides: path:X and path:X` -
+    // a refusal against itself, which reads as a tree defect and is not one.
+    const real = realDir(dir)
+    if (seenDirs.has(real)) continue
     const pack = await loadPackDir(dir, source)
+    seenDirs.add(real)
     if (seen.has(pack.name)) {
       throw new Error(`pack name "${pack.name}" collides: ${seen.get(pack.name)} and ${pack.source}`)
     }
@@ -149,6 +159,18 @@ export async function collectPacks({ root, specs = [], cwd = process.cwd() } = {
     loaded.push(pack)
   }
   return loaded
+}
+
+// The identity of a pack dir for the dedupe above: symlinks resolved, so
+// `node_modules/.bin`-style aliases and a relative path to the same dir agree.
+// A dir that does not exist falls back to its literal path - loadPackDir owns
+// that refusal and names it.
+export function realDir(dir) {
+  try {
+    return realpathSync(dir)
+  } catch {
+    return resolve(dir)
+  }
 }
 
 // Census the ids a loaded pack declares, per the check profile (`checks[]`)
