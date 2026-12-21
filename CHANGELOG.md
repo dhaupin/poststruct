@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added: `audit` takes every dir a monorepo builds (poststruct#171)
+
+- `poststruct audit [dir ...]` audits every dir it is given: one readout line per dir, then a total across them, and the exit code is the whole run's verdict. Before this the parser used `find` for the target, so `audit dist packages/*/dist` reported the first site's verdict as if it covered the tree. A named dir that is not there refuses with exit 2 (it was previously dropped just as quietly when it was not first).
+- `--workspaces` audits the config's dir (default `dist`) plus every `package.json` workspace's `dist/` or `web/dist/` that exists. A workspace with no build is skipped rather than refused, because a package that ships no site is the normal case in a mixed tree; a tree with no built site at all refuses, and combining it with a named dir refuses rather than guessing.
+- `--json` gains `roots: [{ dir, pagesChecked, sitemapLocs, counts, ok, findings, external? }]`. The top-level fields stay the whole-tree totals, so a single-dir caller reads exactly the 1.6 shape and `schema` stays 1.
+- Tests: `test/monorepo-run.mjs` (wired into `npm test`) drives the real binary over the real fixtures and a temp monorepo - two dirs, a missing dir, the unchanged single-dir readout, the JSON roots array, `--workspaces` skipping a workspace with no build, and both refusals.
+
 ### Changed: the shell is coreforge 1.7.0, and its CLI reference moved to `shell-cli/`
 
 - `coreforge update` took 1.6.0 -> 1.7.0. The shell's CLI reference no longer claims `cli/` - that path is this tree's own page - so it ships at `docs/shell-cli.md` (`shell-cli/`), and `docs/cli.md` links to it.
