@@ -15,9 +15,9 @@ permalink: cli
 
 poststruct ships one binary with two verbs. The documented verb-first forms are also mathematically safe to skip: only a known verb is ever stripped from argv, so a typo'd first word can never silently become a verb or a fantasy directory.
 
-## `poststruct audit [dir] [--json] [--module x] [--check-external ...]`
+## `poststruct audit [dir ...] [--json] [--module x] [--workspaces] [--check-external ...]`
 
-Walks `dir` (default: `dist`) and audits every baked HTML page it finds.
+Walks `dir` (default: `dist`) and audits every baked HTML page it finds. Name more than one dir and each is audited, with one line per dir and a total (poststruct#171): before this, the parser kept the first positional and dropped the rest, so `audit dist packages/*/dist` reported one site's verdict as if it covered the tree. A named dir that is not there refuses with exit 2 instead of being skipped.
 
 | Flag | Value |
 |---|---|
@@ -30,6 +30,7 @@ Walks `dir` (default: `dist`) and audits every baked HTML page it finds.
 | `--external-timeout <ms>` | per-URL timeout (default 10000) |
 | `--external-allow-private` | opt OUT of the SSRF guard: probe hosts that resolve to a private/loopback/link-local address (default: refused) |
 | `--max-warnings <n>` | the CI budget: exit 1 when more than `n` findings are warns (default: the config's `maxWarnings`, else unlimited, so a first run reports instead of refusing) |
+| `--workspaces` | audits the config's dir (default `dist`) plus every `package.json` workspace's `dist/` or `web/dist/` that exists. A workspace with no build is skipped, not refused; a tree with no built site at all refuses. Refuses to be combined with a named dir. `--json` gains a `roots` array carrying each dir's own counts and findings while the top-level fields stay the whole-tree totals |
 
 ### The external lane
 
