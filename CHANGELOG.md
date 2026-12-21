@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
 ### Added: `audit` takes every dir a monorepo builds (poststruct#171)
 
 - `poststruct audit [dir ...]` audits every dir it is given: one readout line per dir, then a total across them, and the exit code is the whole run's verdict. Before this the parser used `find` for the target, so `audit dist packages/*/dist` reported the first site's verdict as if it covered the tree. A named dir that is not there refuses with exit 2 (it was previously dropped just as quietly when it was not first).
