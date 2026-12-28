@@ -41,10 +41,10 @@
     "build:verify": "coreforge build --verify"
   },
   "devDependencies": {
-    "coreforge": "1.7.0",
+    "coreforge": "1.10.5",
     "crashtest": "1.4.0",
     "eyestruct": "1.5.0",
-    "packstruct": "1.1.5"
+    "packstruct": "1.2.0"
   },
   "engines": {
     "node": ">=20"
